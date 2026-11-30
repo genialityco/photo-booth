@@ -215,13 +215,15 @@ export default function LoaderStep({
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center text-white">
       {/* Fondo */}
-      {/* El oscurecido del admin es para la imagen de fondo del evento; una
-          `loadingPageImage` propia se muestra tal cual. */}
+      {/* Una `loadingPageImage` propia usa su propio oscurecido
+          (`loadingBgDarkenPct`); el fondo de respaldo, el del evento. */}
       <div
         className="absolute inset-0 -z-10 bg-cover bg-center"
         style={{
           backgroundImage: `url('${bgUrl}')`,
-          ...(event?.loadingPageImage ? {} : bgDarkenStyle(event?.bgDarkenPct)),
+          ...bgDarkenStyle(
+            event?.loadingPageImage ? event.loadingBgDarkenPct : event?.bgDarkenPct
+          ),
         }}
         aria-hidden
       />

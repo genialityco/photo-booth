@@ -154,11 +154,14 @@ function BgDarkenField({
   bgImage,
   value,
   onChange,
+  hint,
 }: {
   label: string;
   bgImage: string;
   value?: number;
   onChange: (value: number | undefined) => void;
+  /** Texto de ayuda; sin él, el del fondo general del booth. */
+  hint?: string;
 }) {
   const current = clampBgDarken(value);
   return (
@@ -211,7 +214,8 @@ function BgDarkenField({
         </div>
       )}
       <p className="text-xs text-gray-500 mt-1">
-        0% = imagen tal cual (por defecto), {BG_DARKEN_MAX}% = casi negra. Se aplica en todas las pantallas del booth, en la tablet y en la pantalla espejo: splash, selección, cámara, carga, revelado y resultado. La página de descarga del celular no cambia.
+        {hint ??
+          `0% = imagen tal cual (por defecto), ${BG_DARKEN_MAX}% = casi negra. Se aplica en todas las pantallas del booth, en la tablet y en la pantalla espejo: splash, selección, cámara, carga, revelado y resultado. La página de descarga del celular no cambia.`}
       </p>
     </div>
   );
@@ -432,6 +436,7 @@ export default function EventForm({
     frameImage: event?.frameImage || "",
     buttonImage: event?.buttonImage || "",
     loadingPageImage: event?.loadingPageImage || "",
+    loadingBgDarkenPct: event?.loadingBgDarkenPct,
     loadingMediaUrl: event?.loadingMediaUrl || "",
     splashImage: event?.splashImage || "",
     screenSaverVideoUrl: event?.screenSaverVideoUrl || "",
@@ -1578,6 +1583,16 @@ export default function EventForm({
             value={formData.loadingPageImage || ""}
             onChange={(value) => handleImageChange("loadingPageImage", value)}
           />
+
+          {formData.loadingPageImage && (
+            <BgDarkenField
+              label="Oscurecer la imagen de la pantalla de carga"
+              bgImage={formData.loadingPageImage}
+              value={formData.loadingBgDarkenPct}
+              onChange={(value) => setField("loadingBgDarkenPct", value)}
+              hint={`0% = imagen tal cual (por defecto), ${BG_DARKEN_MAX}% = casi negra. Se aplica a la pantalla de carga en la tablet y en la pantalla espejo. Si se sube un video/GIF de carga, este se ve encima y no se oscurece.`}
+            />
+          )}
 
           <LoadingMediaUploadField
             label="Video / GIF de Pantalla de Carga (loop, opcional)"

@@ -124,6 +124,13 @@ export type EventProfile = {
   frameImage?: string;
   buttonImage?: string;
   loadingPageImage?: string;
+  /**
+   * Cuánto se oscurece `loadingPageImage` en la pantalla de carga (tablet y
+   * espejo), en % de 0 a 90, igual que `bgDarkenPct` (`bgDarkenStyle`). Sin el
+   * campo: 0, la imagen tal cual. Sin `loadingPageImage` no aplica: el fondo
+   * de respaldo usa `bgDarkenPct`.
+   */
+  loadingBgDarkenPct?: number;
   /** Video (MP4/WEBM) o GIF opcional para la pantalla de carga; si está presente, tiene prioridad sobre loadingPageImage. */
   loadingMediaUrl?: string;
   splashImage?: string;
@@ -915,6 +922,10 @@ export async function createEventProfile(
       docData.bgDarkenPct = data.bgDarkenPct;
     }
 
+    if (data.loadingBgDarkenPct !== undefined) {
+      docData.loadingBgDarkenPct = data.loadingBgDarkenPct;
+    }
+
     if (data.logoBottomScalePct !== undefined) {
       docData.logoBottomScalePct = data.logoBottomScalePct;
     }
@@ -1103,6 +1114,7 @@ export async function updateEventProfile(
     if (data.logoTopScalePct !== undefined) docData.logoTopScalePct = data.logoTopScalePct;
     if (data.logoTopLeftScalePct !== undefined) docData.logoTopLeftScalePct = data.logoTopLeftScalePct;
     if (data.bgDarkenPct !== undefined) docData.bgDarkenPct = data.bgDarkenPct;
+    if (data.loadingBgDarkenPct !== undefined) docData.loadingBgDarkenPct = data.loadingBgDarkenPct;
     if (data.logoBottomScalePct !== undefined) docData.logoBottomScalePct = data.logoBottomScalePct;
     if (data.buttonsLiftPct !== undefined) docData.buttonsLiftPct = data.buttonsLiftPct;
     if (data.resultImageOffsetPct !== undefined) docData.resultImageOffsetPct = data.resultImageOffsetPct;
