@@ -8,6 +8,7 @@ import { getAspectClassName, type PhotoAspectRatio } from "@/app/components/phot
 import {
   CUSTOMIZE_LOGO_HEIGHT,
   CUSTOMIZE_LOGO_MAX_WIDTH,
+  CORNER_PAD_TOP,
   scaledLogoStyle,
   scaledWideLogoStyle,
 } from "@/app/components/photo-booth/logoBarSizing";
@@ -154,7 +155,12 @@ export default function ImageCustomizeStep({
     <div
       className="w-full h-full flex flex-col items-center overflow-hidden"
       style={{
-        paddingTop: "max(clamp(1rem, 3.5vh, 2.5rem), env(safe-area-inset-top))",
+        // Con logos arriba, la misma distancia al borde que el resto de
+        // pantallas; sin logos, el aire de siempre antes de la foto.
+        paddingTop:
+          logoLeftSrc || logoRightSrc
+            ? CORNER_PAD_TOP
+            : "max(clamp(1rem, 3.5vh, 2.5rem), env(safe-area-inset-top))",
         paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))",
         paddingLeft: "0.5rem",
         paddingRight: "0.5rem",

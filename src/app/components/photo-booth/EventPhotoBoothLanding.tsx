@@ -166,7 +166,8 @@ export default function EventPhotoBoothLanding({
         <TopLogosBar
           event={event}
           wide={wide}
-          className="pt-[max(1.5rem,env(safe-area-inset-top))] pb-2 sm:pb-3 md:pb-4"
+          padTop
+          className="pb-2 sm:pb-3 md:pb-4"
         />
 
         {/* Title */}

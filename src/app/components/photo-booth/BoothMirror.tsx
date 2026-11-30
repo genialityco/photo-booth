@@ -533,8 +533,8 @@ function ResultView({
       {/* Logos superiores, mismo layout que la pantalla de selección de
           filtro (EventPhotoBoothLanding) — para que el resultado en la
           pantalla espejo mantenga la misma identidad de marca arriba. */}
-      <div className="absolute top-0 inset-x-0 z-30 px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-2 sm:pb-3 md:pb-4">
-        <TopLogosBar event={event} />
+      <div className="absolute top-0 inset-x-0 z-30 px-6 pb-2 sm:pb-3 md:pb-4">
+        <TopLogosBar event={event} padTop />
       </div>
       {/* Layout de esquinas (`logoTopLeft`): `logoBottom` centrado abajo. */}
       <div className="absolute bottom-0 inset-x-0 z-30 px-6 pointer-events-none">
@@ -615,8 +615,8 @@ function MultiPromptMirrorResult({
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden">
       <MirrorBackground event={event} />
-      <div className="flex-shrink-0 px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-2">
-        <TopLogosBar event={event} />
+      <div className="flex-shrink-0 px-6 pb-2">
+        <TopLogosBar event={event} padTop />
       </div>
       <div className="flex-1 min-h-0 pb-6">
         <MultiPromptResultStep
@@ -885,9 +885,9 @@ export default function BoothMirror({
         if (urls.length === 0) return <LoaderStep brandIdOverride={state.brand} eventOverride={event} />;
         return (
           <MirrorStage event={event}>
-            <div className={`w-full h-full px-6 pt-[max(1.5rem,env(safe-area-inset-top))] flex flex-col ${corners ? "" : "pb-6"}`}>
+            <div className={`w-full h-full px-6 flex flex-col ${corners ? "" : "pb-6"}`}>
               <div className="flex-shrink-0 pb-2">
-                <TopLogosBar event={event} />
+                <TopLogosBar event={event} padTop />
               </div>
               <div className="flex-1 min-h-0">
                 {/* Sin onDone: sigue la foto al frente del líder (facetIndex). */}

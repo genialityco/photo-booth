@@ -8,6 +8,7 @@ import {
   bottomLogoScalePct,
   TOP_BAR_LOGO_MAX_WIDTH,
   CORNER_PAD_BOTTOM,
+  CORNER_PAD_TOP,
   CORNER_PAD_X,
   bottomLogoJustifyClass,
   cornerBottomLogoStyle,
@@ -49,10 +50,14 @@ export default function TopLogosBar({
   event,
   wide = false,
   className = "",
+  padTop = false,
 }: {
   event: EventProfile;
   wide?: boolean;
   className?: string;
+  /** Agrega la distancia estándar al borde superior (`CORNER_PAD_TOP`), para
+   * las pantallas donde esta barra va pegada arriba. */
+  padTop?: boolean;
 }) {
   const corners = cornerLogoLayout(event);
   const left = corners
@@ -72,6 +77,7 @@ export default function TopLogosBar({
       className={`relative z-5 flex-shrink-0 w-full flex items-center gap-4 ${
         left && right ? "justify-between" : "justify-center"
       } ${className}`}
+      style={padTop ? { paddingTop: CORNER_PAD_TOP } : undefined}
     >
       {left && (
         <img

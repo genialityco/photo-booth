@@ -253,8 +253,11 @@ export const CORNER_TOP_LOGO_HEIGHT = PREVIEW_LOGO_BAR_HEIGHT;
 export const CORNER_TOP_LOGO_MAX_WIDTH = "44vw";
 export const CORNER_BOTTOM_LOGO_HEIGHT = LOADER_LOGO_HEIGHT;
 export const CORNER_BOTTOM_LOGO_MAX_WIDTH = "min(88vw, 520px)";
-/** Distancia de los logos de arriba al borde superior. */
-export const CORNER_PAD_TOP = "max(1.25rem, env(safe-area-inset-top))";
+/** Distancia de los logos de arriba al borde superior. Única para todas las
+ * pantallas del booth que dibujan los logos superiores (con o sin layout de
+ * esquinas: selección de marca, cámara, personalización, carga, wizard y
+ * pantalla espejo), para que no "salten" de altura entre pantallas. */
+export const CORNER_PAD_TOP = "max(0.5rem, env(safe-area-inset-top))";
 /** Distancia del logo inferior al borde inferior. */
 export const CORNER_PAD_BOTTOM = "max(clamp(2rem, 3.5vh, 4rem), env(safe-area-inset-bottom))";
 /** Margen lateral de los logos de arriba. */

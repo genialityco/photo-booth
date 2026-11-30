@@ -274,7 +274,7 @@ export default function LoaderStep({
           style={
             corners
               ? { paddingTop: CORNER_PAD_TOP, paddingLeft: CORNER_PAD_X, paddingRight: CORNER_PAD_X }
-              : { paddingTop: "max(1.25rem, env(safe-area-inset-top))" }
+              : { paddingTop: CORNER_PAD_TOP }
           }
         >
           {/* Misma escala configurable que el header/footer del wizard, para

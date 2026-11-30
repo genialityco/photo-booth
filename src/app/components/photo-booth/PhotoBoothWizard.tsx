@@ -1213,7 +1213,7 @@ export default function PhotoBoothWizard({
             key="top-logo-bar"
             className="relative z-5 flex-shrink-0 flex justify-center items-center px-4"
             style={{
-              paddingTop: `max(${LOGO_BAR_PADDING}, env(safe-area-inset-top))`,
+              paddingTop: CORNER_PAD_TOP,
               paddingBottom: LOGO_BAR_PADDING,
             }}
             variants={LOGO_BAR_VARIANTS}
