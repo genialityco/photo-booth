@@ -92,11 +92,23 @@ export function scaledLogoStyle({
   viewportMaxWidth?: string;
 }): CSSProperties {
   const k = clampRenderScale(scalePct) / 100;
+  // El tope de ancho al 100% nunca pasa de LOGO_GROW_HEADROOM × el tope de
+  // pantalla. En celulares `baseMaxWidth` (p. ej. 44vw) solía ser igual o casi
+  // igual a `viewportMaxWidth`, así que un logo apaisado ya llegaba al tope al
+  // 100% y subir el % en el admin no lo agrandaba (crecía el alto, pero
+  // object-contain lo frenaba en el mismo ancho). En pantallas grandes mandan
+  // los topes en px de `baseMaxWidth` y esto no cambia nada.
+  const base = `min(${baseMaxWidth}, calc(${viewportMaxWidth} * ${LOGO_GROW_HEADROOM}))`;
   return {
     height: `calc(${baseHeight} * ${k})`,
-    maxWidth: `min(${viewportMaxWidth}, calc(${baseMaxWidth} * ${k}))`,
+    maxWidth: `min(${viewportMaxWidth}, calc(${base} * ${k}))`,
   };
 }
+
+/** Fracción del tope de pantalla que puede ocupar un logo al 100%: deja margen
+ * para que el tamaño del admin pueda agrandarlo (hasta ~133%) también en
+ * pantallas angostas. Ver `scaledLogoStyle`. */
+export const LOGO_GROW_HEADROOM = 0.75;
 
 /** Alto/ancho de los logos de TopLogosBar (pantalla de selección de filtro y
  * pantalla espejo) en modo normal — el modo `wide` reusa los `LOADER_LOGO_WIDE_*`
@@ -163,9 +175,23 @@ function clampRenderScale(scalePct?: number | null): number {
  * aumento del logo inferior ya aplicado cuando corresponde). */
 export type PlacedLogo = { src: string; scalePct: number };
 
+/** Posición horizontal del logo inferior (`event.logoBottomAlign`). */
+export type LogoBottomAlign = "CENTER" | "LEFT" | "RIGHT";
+
+/** `logoBottomAlign` normalizado; sin valor (o desconocido) = "CENTER". */
+export function resolveLogoBottomAlign(value: unknown): LogoBottomAlign {
+  return value === "LEFT" || value === "RIGHT" ? value : "CENTER";
+}
+
+/** Clase de Tailwind (`justify-*`) para el contenedor flex del logo inferior. */
+export function bottomLogoJustifyClass(align?: LogoBottomAlign | null): string {
+  return align === "LEFT" ? "justify-start" : align === "RIGHT" ? "justify-end" : "justify-center";
+}
+
 /**
  * Layout "de esquinas" de los logos del evento: `logoTopLeft` arriba a la
- * izquierda, `logoTop` arriba a la derecha y `logoBottom` centrado abajo.
+ * izquierda, `logoTop` arriba a la derecha y `logoBottom` abajo (centrado, o
+ * a la izquierda/derecha según `logoBottomAlign`).
  *
  * Se activa cuando el evento tiene `logoTopLeft` o `logoBottom`: el "Logo
  * Inferior" va SIEMPRE abajo. Antes, sin `logoTopLeft`, varias pantallas
@@ -186,10 +212,17 @@ export function cornerLogoLayout(
         logoTopLeftScalePct?: number;
         logoTopScalePct?: number;
         logoBottomScalePct?: number;
+        logoBottomAlign?: LogoBottomAlign;
       }
     | null
     | undefined,
-): { topLeft: PlacedLogo | null; topRight: PlacedLogo | null; bottom: PlacedLogo | null } | null {
+): {
+  topLeft: PlacedLogo | null;
+  topRight: PlacedLogo | null;
+  bottom: PlacedLogo | null;
+  /** Dónde va `bottom`: centrado (por defecto), a la izquierda o a la derecha. */
+  bottomAlign: LogoBottomAlign;
+} | null {
   const left = event?.logoTopLeft?.trim();
   const bottom = event?.logoBottom?.trim();
   if (!event || (!left && !bottom)) return null;
@@ -201,6 +234,7 @@ export function cornerLogoLayout(
     bottom: event.logoBottom
       ? { src: event.logoBottom, scalePct: bottomLogoScalePct(event.logoBottomScalePct) }
       : null,
+    bottomAlign: resolveLogoBottomAlign(event.logoBottomAlign),
   };
 }
 
@@ -234,12 +268,18 @@ export function cornerBottomReserve(scalePct?: number): string {
   return `calc(${CORNER_BOTTOM_LOGO_HEIGHT} * ${k} + clamp(2rem, 3.5vh, 4rem) + 0.75rem)`;
 }
 
-export function cornerTopLogoStyle(scalePct?: number): CSSProperties {
+/** Tope de pantalla de un logo de arriba cuando está SOLO en la fila (sin
+ * `logoTopLeft`, o sin `logoTop`): tiene todo el ancho para crecer, no la mitad. */
+export const CORNER_TOP_LOGO_ALONE_MAX_WIDTH = "88vw";
+
+/** `alone`: el logo está solo en la fila de arriba, así que puede crecer más
+ * allá de la mitad de la pantalla. */
+export function cornerTopLogoStyle(scalePct?: number, alone = false): CSSProperties {
   return scaledLogoStyle({
     baseHeight: CORNER_TOP_LOGO_HEIGHT,
     baseMaxWidth: CORNER_TOP_LOGO_MAX_WIDTH,
     scalePct,
-    viewportMaxWidth: CORNER_TOP_LOGO_MAX_WIDTH,
+    viewportMaxWidth: alone ? CORNER_TOP_LOGO_ALONE_MAX_WIDTH : CORNER_TOP_LOGO_MAX_WIDTH,
   });
 }
 

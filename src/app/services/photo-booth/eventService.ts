@@ -113,6 +113,10 @@ export type EventProfile = {
   /** Igual que `logoTopScalePct`, para el logo inferior (footer del wizard y
    * logo derecho de la pantalla de carga). */
   logoBottomScalePct?: number;
+  /** Posición horizontal de `logoBottom` abajo en las pantallas del booth:
+   * "CENTER" (por defecto, sin el campo), "LEFT" o "RIGHT". Ver
+   * `cornerLogoLayout` en components/photo-booth/logoBarSizing.ts. */
+  logoBottomAlign?: "CENTER" | "LEFT" | "RIGHT";
   /** Cuánto se suben las filas de botones del booth, en % del alto de la
    * pantalla (0 a 30, sin valor = 0 = posición de siempre). Ver
    * components/photo-booth/buttonsLift.ts. */
@@ -930,6 +934,10 @@ export async function createEventProfile(
       docData.logoBottomScalePct = data.logoBottomScalePct;
     }
 
+    if (data.logoBottomAlign !== undefined) {
+      docData.logoBottomAlign = data.logoBottomAlign;
+    }
+
     if (data.buttonsLiftPct !== undefined) {
       docData.buttonsLiftPct = data.buttonsLiftPct;
     }
@@ -1116,6 +1124,7 @@ export async function updateEventProfile(
     if (data.bgDarkenPct !== undefined) docData.bgDarkenPct = data.bgDarkenPct;
     if (data.loadingBgDarkenPct !== undefined) docData.loadingBgDarkenPct = data.loadingBgDarkenPct;
     if (data.logoBottomScalePct !== undefined) docData.logoBottomScalePct = data.logoBottomScalePct;
+    if (data.logoBottomAlign !== undefined) docData.logoBottomAlign = data.logoBottomAlign;
     if (data.buttonsLiftPct !== undefined) docData.buttonsLiftPct = data.buttonsLiftPct;
     if (data.resultImageOffsetPct !== undefined) docData.resultImageOffsetPct = data.resultImageOffsetPct;
     if (data.mirrorScreenEnabled !== undefined) docData.mirrorScreenEnabled = data.mirrorScreenEnabled;

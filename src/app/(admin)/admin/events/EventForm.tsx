@@ -431,6 +431,7 @@ export default function EventForm({
     // 100 (ver clampLogoScale).
     logoTopScalePct: event?.logoTopScalePct,
     logoBottomScalePct: event?.logoBottomScalePct,
+    logoBottomAlign: event?.logoBottomAlign,
     buttonsLiftPct: event?.buttonsLiftPct,
     resultImageOffsetPct: event?.resultImageOffsetPct,
     frameImage: event?.frameImage || "",
@@ -873,6 +874,39 @@ export default function EventForm({
           <p className="text-xs text-gray-500 -mt-1">
             100% es el tamaño por defecto. Se aplica en todas las pantallas del flujo: selección de marca, captura, preview, personalización, carga, revelado y resultado (también en la pantalla espejo). La splash tiene su propio editor de logos y no se ve afectada.
           </p>
+
+          <div>
+            <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+              Posición del Logo Inferior
+            </label>
+            <div className="inline-flex rounded-lg border border-gray-300 overflow-hidden">
+              {(
+                [
+                  ["LEFT", "Izquierda"],
+                  ["CENTER", "Centrado"],
+                  ["RIGHT", "Derecha"],
+                ] as const
+              ).map(([value, text]) => {
+                const selected = (formData.logoBottomAlign || "CENTER") === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setField("logoBottomAlign", value)}
+                    aria-pressed={selected}
+                    className={`px-4 py-2 text-sm border-l first:border-l-0 border-gray-300 ${
+                      selected ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-50"
+                    }`}
+                  >
+                    {text}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              Dónde va el logo inferior, abajo, en todas las pantallas del flujo (también en la pantalla espejo). La splash no cambia.
+            </p>
+          </div>
 
           {/* Layout de esquinas: ver `cornerLogoLayout` en logoBarSizing.ts. */}
           <div className="rounded-lg border border-gray-200 p-3 sm:p-4 space-y-3">

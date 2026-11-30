@@ -18,7 +18,9 @@ import {
   CORNER_PAD_BOTTOM,
   CORNER_PAD_TOP,
   CORNER_PAD_X,
+  bottomLogoJustifyClass,
   cornerBottomLogoStyle,
+  type LogoBottomAlign,
   cornerBottomReserve,
   cornerTopLogoStyle,
   scaledLogoStyle,
@@ -80,6 +82,7 @@ export default function CaptureStep({
   logoRightScalePct,
   logoBottomSrc,
   logoBottomScalePct,
+  logoBottomAlign,
   cornerLayout = false,
   backgroundSrc,
   backgroundDarkenPct,
@@ -105,6 +108,8 @@ export default function CaptureStep({
    * (`logoTopLeft` cargado, ver `cornerLogoLayout`); si no, no hay nada abajo. */
   logoBottomSrc?: string;
   logoBottomScalePct?: number;
+  /** Posición de `logoBottomSrc` (`logoBottomAlign` del evento); sin valor = centrado. */
+  logoBottomAlign?: LogoBottomAlign;
   /** Layout de esquinas (`cornerLogoLayout` del evento): los logos de arriba
    * usan las medidas CORNER_* compartidas con el resto de pantallas. */
   cornerLayout?: boolean;
@@ -369,7 +374,7 @@ export default function CaptureStep({
                a esta pantalla. */
             style={
               cornerLayout
-                ? cornerTopLogoStyle(logoLeftScalePct)
+                ? cornerTopLogoStyle(logoLeftScalePct, !logoRightSrc)
                 : scaledLogoStyle({
                     baseHeight: CAPTURE_LOGO_HEIGHT,
                     baseMaxWidth: CAPTURE_LOGO_MAX_WIDTH,
@@ -391,7 +396,7 @@ export default function CaptureStep({
             className="h-auto w-auto object-contain select-none pointer-events-auto"
             style={
               cornerLayout
-                ? cornerTopLogoStyle(logoRightScalePct)
+                ? cornerTopLogoStyle(logoRightScalePct, !logoLeftSrc)
                 : scaledLogoStyle({
                     baseHeight: CAPTURE_LOGO_HEIGHT,
                     baseMaxWidth: CAPTURE_LOGO_MAX_WIDTH,
@@ -486,11 +491,14 @@ export default function CaptureStep({
       </div>
 
       {logoBottomSrc ? (
-        /* Layout de esquinas: el logo inferior, centrado y fijo abajo con el
-           mismo tamaño y la misma distancia al borde que en carga, preview y
-           resultado (medidas CORNER_* de logoBarSizing). */
+        /* Layout de esquinas: el logo inferior, fijo abajo (centrado o a un
+           lado según `logoBottomAlign`) con el mismo tamaño y la misma
+           distancia al borde que en carga, preview y resultado (medidas
+           CORNER_* de logoBarSizing). */
         <div
-          className="absolute left-0 right-0 bottom-0 z-20 flex justify-center px-6 pointer-events-none"
+          className={`absolute left-0 right-0 bottom-0 z-20 flex px-6 pointer-events-none ${bottomLogoJustifyClass(
+            logoBottomAlign,
+          )}`}
           style={{ paddingBottom: CORNER_PAD_BOTTOM }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

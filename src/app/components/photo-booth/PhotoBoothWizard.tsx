@@ -45,6 +45,7 @@ import {
   CORNER_PAD_BOTTOM,
   CORNER_PAD_TOP,
   CORNER_PAD_X,
+  bottomLogoJustifyClass,
   cornerBottomLogoStyle,
   cornerLogoLayout,
   cornerTopLogoStyle,
@@ -1070,6 +1071,7 @@ export default function PhotoBoothWizard({
               logoRightScalePct={cornerLogos ? cornerLogos.topRight?.scalePct : logoBottomScalePct}
               logoBottomSrc={cornerLogos?.bottom?.src}
               logoBottomScalePct={cornerLogos?.bottom?.scalePct}
+              logoBottomAlign={cornerLogos?.bottomAlign}
               cornerLayout={!!cornerLogos}
               backgroundSrc={bgUrl}
               backgroundDarkenPct={bgDarkenPct}
@@ -1196,7 +1198,10 @@ export default function PhotoBoothWizard({
                   src={logo.src}
                   alt={i === 0 ? "Logo" : ""}
                   className="block w-auto object-contain select-none"
-                  style={cornerTopLogoStyle(logo.scalePct)}
+                  style={cornerTopLogoStyle(
+                    logo.scalePct,
+                    !(cornerLogos.topLeft && cornerLogos.topRight),
+                  )}
                   draggable={false}
                 />
               ) : null,
@@ -1468,12 +1473,17 @@ export default function PhotoBoothWizard({
           (cornerLogos ? !!footerLogo : step !== "customize" && !!footerLogo) && (
           <motion.div
             key="bottom-logo-bar"
-            className="relative z-5 flex-shrink-0 flex justify-center items-center px-4 pointer-events-none"
+            className={`relative z-5 flex-shrink-0 flex items-center px-4 pointer-events-none ${bottomLogoJustifyClass(
+              cornerLogos?.bottomAlign,
+            )}`}
             style={{
               paddingTop: LOGO_BAR_PADDING,
               paddingBottom: cornerLogos
                 ? CORNER_PAD_BOTTOM
                 : `max(${LOGO_BAR_PADDING}, env(safe-area-inset-bottom))`,
+              // Mismo margen lateral que los logos de arriba, para que un logo
+              // inferior a la izquierda/derecha quede alineado con ellos.
+              ...(cornerLogos ? { paddingLeft: CORNER_PAD_X, paddingRight: CORNER_PAD_X } : {}),
             }}
             variants={LOGO_BAR_VARIANTS}
             initial="initial"

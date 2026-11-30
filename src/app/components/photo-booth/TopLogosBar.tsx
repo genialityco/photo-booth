@@ -8,6 +8,8 @@ import {
   bottomLogoScalePct,
   TOP_BAR_LOGO_MAX_WIDTH,
   CORNER_PAD_BOTTOM,
+  CORNER_PAD_X,
+  bottomLogoJustifyClass,
   cornerBottomLogoStyle,
   cornerLogoLayout,
   cornerTopLogoStyle,
@@ -76,7 +78,7 @@ export default function TopLogosBar({
           src={left.src}
           alt={event.name}
           className={topBarLogoClassName(wide)}
-          style={corners && !wide ? cornerTopLogoStyle(left.scalePct) : topBarLogoStyle(wide, left.scalePct)}
+          style={corners && !wide ? cornerTopLogoStyle(left.scalePct, !right) : topBarLogoStyle(wide, left.scalePct)}
           draggable={false}
         />
       )}
@@ -85,7 +87,7 @@ export default function TopLogosBar({
           src={right.src}
           alt=""
           className={topBarLogoClassName(wide)}
-          style={corners && !wide ? cornerTopLogoStyle(right.scalePct) : topBarLogoStyle(wide, right.scalePct)}
+          style={corners && !wide ? cornerTopLogoStyle(right.scalePct, !left) : topBarLogoStyle(wide, right.scalePct)}
           draggable={false}
         />
       )}
@@ -93,8 +95,9 @@ export default function TopLogosBar({
   );
 }
 
-/** Pareja de `TopLogosBar` para el layout de esquinas: `logoBottom` centrado
- * abajo. Sin `logoBottom` (o sin layout de esquinas) no dibuja nada. */
+/** Pareja de `TopLogosBar` para el layout de esquinas: `logoBottom` abajo,
+ * centrado o a un lado según `logoBottomAlign`. Sin `logoBottom` (o sin
+ * layout de esquinas) no dibuja nada. */
 export function BottomLogoBar({
   event,
   wide = false,
@@ -104,13 +107,16 @@ export function BottomLogoBar({
   wide?: boolean;
   className?: string;
 }) {
-  const bottom = cornerLogoLayout(event)?.bottom;
+  const corners = cornerLogoLayout(event);
+  const bottom = corners?.bottom;
   if (!bottom) return null;
   return (
     <div
-      className={`relative z-5 flex-shrink-0 w-full flex items-center justify-center ${className}`}
-      // Misma distancia al borde inferior que en el resto de pantallas.
-      style={{ paddingBottom: CORNER_PAD_BOTTOM }}
+      className={`relative z-5 flex-shrink-0 w-full flex items-center ${bottomLogoJustifyClass(
+        corners.bottomAlign,
+      )} ${className}`}
+      // Misma distancia a los bordes que en el resto de pantallas.
+      style={{ paddingBottom: CORNER_PAD_BOTTOM, paddingLeft: CORNER_PAD_X, paddingRight: CORNER_PAD_X }}
     >
       <img
         src={bottom.src}

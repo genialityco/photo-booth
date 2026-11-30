@@ -14,6 +14,7 @@ import {
   CORNER_PAD_BOTTOM,
   CORNER_PAD_TOP,
   CORNER_PAD_X,
+  bottomLogoJustifyClass,
   cornerBottomLogoStyle,
   cornerLogoLayout,
   cornerTopLogoStyle,
@@ -198,7 +199,7 @@ export default function LoaderStep({
     wide
       ? scaledWideLogoStyle({ scalePct })
       : corners
-        ? cornerTopLogoStyle(scalePct)
+        ? cornerTopLogoStyle(scalePct, !(rowLeft && rowRight))
         : scaledLogoStyle({
           baseHeight: LOADER_LOGO_HEIGHT,
           baseMaxWidth: "42vw",
@@ -464,10 +465,11 @@ export default function LoaderStep({
         Generando con IA
       </div>
 
-      {/* Layout de esquinas: `logoBottom` centrado abajo del todo. */}
+      {/* Layout de esquinas: `logoBottom` abajo del todo (centrado o a un
+          lado, según `logoBottomAlign`). */}
       {footerLogo && (
         <div
-          className="relative z-20 flex-shrink-0 w-full flex justify-center px-6"
+          className={`relative z-20 flex-shrink-0 w-full flex px-6 ${bottomLogoJustifyClass(corners?.bottomAlign)}`}
           style={{ paddingBottom: CORNER_PAD_BOTTOM }}
         >
           <img
