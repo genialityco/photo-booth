@@ -3,6 +3,7 @@
 
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import GridCellFrames from "@/app/components/photo-booth/GridCellFrames";
 
 /**
  * Paneles tocables encima de una imagen con cuadrícula ya armada
@@ -26,7 +27,11 @@ export default function GridPiecePicker({
   onSelect,
   imageRatio,
   large = false,
+  frameSrc,
 }: {
+  /** Marco de cada foto (`event.gridPieceFrameImage`), encima del panel
+   * agrandado. */
+  frameSrc?: string | null;
   /** La imagen completa en pantalla (de ella se recorta el panel al instante). */
   src: string;
   /** Un panel suelto en alta por celda, en orden de lectura. */
@@ -133,6 +138,7 @@ export default function GridPiecePicker({
                 className="absolute inset-0 w-full h-full object-cover select-none"
                 draggable={false}
               />
+              {frameSrc && <GridCellFrames src={frameSrc} />}
             </motion.button>
           )}
         </AnimatePresence>

@@ -6,7 +6,7 @@
 // (ver photoAspectRatio.ts) — el recorte "cover" normaliza cualquier imagen
 // de entrada al tamaño pedido, sin importar su forma original.
 
-const loadImage = (src: string): Promise<HTMLImageElement> =>
+export const loadImage = (src: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous"; // permite dibujar imágenes remotas
@@ -59,6 +59,65 @@ function drawBrandingFooterText(ctx: CanvasRenderingContext2D, text: string, w: 
   ctx.restore();
 }
 
+/** URL http(s) de Storage pasada por el proxy propio (/api/storage/download):
+ * mismo origen, así el canvas no queda "tainted" aunque el bucket no mande
+ * cabeceras CORS. data:/blob:/rutas relativas quedan igual. */
+export function sameOriginImageUrl(url: string): string {
+  if (!/^https?:\/\//i.test(url)) return url;
+  if (typeof window !== "undefined" && url.startsWith(window.location.origin)) return url;
+  return `/api/storage/download?url=${encodeURIComponent(url)}&filename=img`;
+}
+
+/** Estira `frameImg` sobre cada celda de una cuadrícula cols×rows que ocupa
+ * todo el canvas (bordes redondeados al píxel para que no queden costuras). */
+export function drawCellFrames(
+  ctx: CanvasRenderingContext2D,
+  frameImg: HTMLImageElement,
+  w: number,
+  h: number,
+  cols: number,
+  rows: number
+) {
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x0 = Math.round((c * w) / cols);
+      const x1 = Math.round(((c + 1) * w) / cols);
+      const y0 = Math.round((r * h) / rows);
+      const y1 = Math.round(((r + 1) * h) / rows);
+      ctx.drawImage(frameImg, x0, y0, x1 - x0, y1 - y0);
+    }
+  }
+}
+
+/**
+ * Imagen (en su tamaño real) con el marco de cada foto encima de cada celda
+ * — ver `event.gridPieceFrameImage`. Para la descarga de un panel suelto o de
+ * la cuadrícula completa donde no hay que recortar a otra proporción (multi-
+ * prompt en la tablet, /survey en el celular). Devuelve un PNG.
+ */
+export async function composeCellFramedBlob(
+  src: string,
+  frameSrc: string,
+  cols = 1,
+  rows = 1
+): Promise<Blob> {
+  const [baseImg, frameImg] = await Promise.all([
+    loadImage(sameOriginImageUrl(src)),
+    loadImage(sameOriginImageUrl(frameSrc)),
+  ]);
+  const w = baseImg.naturalWidth || baseImg.width;
+  const h = baseImg.naturalHeight || baseImg.height;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(baseImg, 0, 0, w, h);
+  drawCellFrames(ctx, frameImg, w, h, Math.max(1, cols), Math.max(1, rows));
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) throw new Error("No se pudo generar la imagen con marco.");
+  return blob;
+}
+
 export async function composeFramedCanvas({
   aiUrl,
   frameSrc,
@@ -68,10 +127,15 @@ export async function composeFramedCanvas({
   height,
   brandingLogoSrc,
   brandingFooterText,
+  cellFrame,
 }: {
   aiUrl: string;
   frameSrc?: string | null;
   enableFrame?: boolean;
+  /** Marco por celda de una imagen en cuadrícula (`event.gridPieceFrameImage`):
+   * se estira sobre cada una de las cols×rows celdas, después del marco
+   * general y antes del branding. Para un panel suelto, cols = rows = 1. */
+  cellFrame?: { src: string; cols: number; rows: number } | null;
   /** Compatibilidad: si no se pasan width/height, el canvas es size x size (cuadrado). */
   size?: number;
   width?: number;
@@ -105,6 +169,10 @@ export async function composeFramedCanvas({
     ctx.drawImage(frameImg, 0, 0, w, h);
   }
 
+  if (cellFrame?.src) {
+    drawCellFrames(ctx, await loadImage(cellFrame.src), w, h, cellFrame.cols, cellFrame.rows);
+  }
+
   if (brandingLogoSrc) {
     await drawBrandingLogo(ctx, brandingLogoSrc, w);
   }
@@ -125,6 +193,7 @@ export async function composeFramedImageDataUrl(opts: {
   height?: number;
   brandingLogoSrc?: string | null;
   brandingFooterText?: string | null;
+  cellFrame?: { src: string; cols: number; rows: number } | null;
 }): Promise<string> {
   const canvas = await composeFramedCanvas(opts);
   return canvas.toDataURL("image/png");

@@ -549,6 +549,7 @@ export default function EventForm({
     buttonsTextScalePct: event?.buttonsTextScalePct,
     resultImageOffsetPct: event?.resultImageOffsetPct,
     frameImage: event?.frameImage || "",
+    gridPieceFrameImage: event?.gridPieceFrameImage || "",
     buttonImage: event?.buttonImage || "",
     loadingPageImage: event?.loadingPageImage || "",
     loadingBgDarkenPct: event?.loadingBgDarkenPct,
@@ -1056,6 +1057,19 @@ export default function EventForm({
             checked={formData.enableFrame !== false}
             onChange={(checked) => setField("enableFrame", checked)}
           />
+
+          <ImageUploadField
+            label="Marco de cada foto (cuadrícula)"
+            value={formData.gridPieceFrameImage || ""}
+            onChange={(value) => handleImageChange("gridPieceFrameImage", value)}
+          />
+          <p className="text-xs text-gray-500 -mt-3 mb-3">
+            Para resultados en cuadrícula (efecto &quot;Cuadrícula desde el centro&quot; o la foto dividida del
+            multi-prompt): este marco se pone sobre <b>cada foto</b> de la cuadrícula — en pantalla, al
+            agrandar una foto y en las descargas de la tablet y del celular. Ideal un PNG con el centro
+            transparente, con la misma forma que cada foto (ej. cuadrado en un 2x2). Si lo cargas, la
+            cuadrícula ya no lleva el &quot;Marco de Foto&quot; general.
+          </p>
 
           <ImageUploadField
             label="Imagen de Botones"

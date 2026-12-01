@@ -26,7 +26,7 @@ import SpaceFloatCutout, { useCutoutShown } from "@/app/components/photo-booth/S
 import FacetCarousel3D from "@/app/components/photo-booth/FacetCarousel3D";
 import { useFitAspectBox } from "@/app/components/photo-booth/useFitAspectBox";
 import MultiPromptShowcase from "@/app/components/photo-booth/MultiPromptShowcase";
-import GridAssembleImage from "@/app/components/photo-booth/GridAssembleImage";
+import GridAssembleImage, { parseGridLayout } from "@/app/components/photo-booth/GridAssembleImage";
 import MultiPromptResultStep from "@/app/components/photo-booth/MultiPromptResultStep";
 
 const NOOP = () => {};
@@ -372,6 +372,15 @@ function ResultView({
     setLocalFacetIndex(facetIndex);
   }, [facetIndex, taskId]);
   const activeUrl = facetsMode ? facetUrls[Math.min(localFacetIndex, facetUrls.length - 1)] : result?.url;
+  // Marco de cada foto (`gridPieceFrameImage`) en una cuadrícula
+  // GRID_ASSEMBLE: igual que ResultStep, reemplaza al marco general.
+  const gridPieceFrameSrc =
+    !facetsMode && !result?.videoUrl && resolveResultImageEffect(result, event) === "GRID_ASSEMBLE"
+      ? event.gridPieceFrameImage || null
+      : null;
+  const gridLayoutKey = gridPieceFrameSrc
+    ? (({ cols, rows }) => `${cols}x${rows}`)(parseGridLayout(resolveResultGridLayout(result, event)))
+    : null;
 
   // Misma URL de /survey que arma ResultStep (aiUrl ahí = result.url acá; en
   // facetas, la faceta al frente del carrusel).
@@ -392,7 +401,10 @@ function ResultView({
           ? `foto-ia-${taskId}-${localFacetIndex + 1}.${withFrame ? "png" : "jpg"}`
           : `foto-ia-${taskId}.png`
       );
-      if (withFrame && frameSrc) {
+      if (gridPieceFrameSrc && gridLayoutKey) {
+        url.searchParams.set("cellFrameUrl", gridPieceFrameSrc);
+        url.searchParams.set("grid", gridLayoutKey);
+      } else if (withFrame && frameSrc) {
         url.searchParams.set("frameUrl", frameSrc);
       }
     }
@@ -402,7 +414,7 @@ function ResultView({
     // Igual que ResultStep: liga la respuesta de la encuesta a esta foto.
     url.searchParams.set("taskId", taskId);
     return url.toString();
-  }, [origin, taskId, activeUrl, result?.videoUrl, enableFrame, frameSrc, event.id, facetsMode, localFacetIndex]);
+  }, [origin, taskId, activeUrl, result?.videoUrl, enableFrame, frameSrc, event.id, facetsMode, localFacetIndex, gridPieceFrameSrc, gridLayoutKey]);
 
   const mediaSrc = result?.videoUrl || result?.url;
   // "Flotar en el espacio": se muestra la foto original un momento y después
@@ -517,6 +529,7 @@ function ResultView({
             src={result.url}
             layout={resolveResultGridLayout(result, event)}
             className="absolute inset-0"
+            cellFrameSrc={gridPieceFrameSrc}
             onAssembled={() => setGridAssembled(true)}
           />
         ) : (

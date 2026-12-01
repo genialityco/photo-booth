@@ -9,6 +9,7 @@ import {
   CENTER_OUT_STAGGER_MS,
   centerOutTotalMs,
 } from "@/app/components/photo-booth/multiPromptLayout";
+import GridCellFrames from "@/app/components/photo-booth/GridCellFrames";
 
 /** Cuánto tardan las piezas en juntarse (cerrar la separación) al final. */
 const JOIN_MS = 600;
@@ -145,7 +146,12 @@ export default function GridAssembleImage({
   className = "",
   onAssembled,
   flashes = false,
+  cellFrameSrc,
 }: {
+  /** Marco de cada foto (`event.gridPieceFrameImage`): viaja con cada pieza
+   * y, ya armada, queda encima de cada celda. Si `finalSrc` está, se asume
+   * que ya lo trae "quemado" (ResultStep) y no se superpone otra vez. */
+  cellFrameSrc?: string | null;
   /** Flashes de cámara al llegar cada pieza y al quedar armada. */
   flashes?: boolean;
   /** Imagen generada (sin marco): la que se corta. */
@@ -268,6 +274,15 @@ export default function GridAssembleImage({
                     transition: `clip-path ${JOIN_MS}ms cubic-bezier(.22, 1, .36, 1)`,
                   }}
                 />
+                {cellFrameSrc && (
+                  <GridCellFrames
+                    src={cellFrameSrc}
+                    style={{
+                      clipPath: together ? "inset(0 round 0px)" : `inset(${FLYING_INSET} round 14px)`,
+                      transition: `clip-path ${JOIN_MS}ms cubic-bezier(.22, 1, .36, 1)`,
+                    }}
+                  />
+                )}
               </div>
             );
           })}
@@ -282,6 +297,18 @@ export default function GridAssembleImage({
         style={{ opacity: phase === "done" ? 1 : 0 }}
         draggable={false}
       />
+
+      {/* Marco de cada foto sobre la imagen final, cuando no viene ya
+          compuesto en `finalSrc` (pantalla espejo, multi-prompt). */}
+      {cellFrameSrc && !finalSrc && natural && (
+        <div
+          className="absolute inset-0 m-auto pointer-events-none transition-opacity duration-500 ease-out"
+          style={{ ...rectStyle, opacity: phase === "done" ? 1 : 0 }}
+          aria-hidden
+        >
+          <GridCellFrames src={cellFrameSrc} cols={cols} rows={rows} />
+        </div>
+      )}
 
       {/* Flashes: encima de todo (también de la imagen final, para la ráfaga
           del final). Se montan junto con las piezas: los delays coinciden. */}

@@ -14,6 +14,10 @@ import { getActiveSurvey } from "@/app/services/photo-booth/eventSurvey";
 import EventSurveyCard from "./EventSurveyCard";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/firebaseConfig";
+import { composeCellFramedBlob } from "@/app/components/photo-booth/composeFramedImage";
+
+/** "foto-1-x.jpg" -> "foto-1-x.png" (las fotos con marco por foto salen en PNG). */
+const asPngName = (name: string) => (/\.(jpe?g|png|webp)$/i.test(name) ? name.replace(/\.(jpe?g|png|webp)$/i, ".png") : `${name}.png`);
 
 const asUrlList = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((u): u is string => typeof u === "string" && /^https?:\/\//.test(u)) : [];
@@ -66,6 +70,12 @@ export default function SurveyClient() {
   /** El collage del flujo multi-prompt ya trae su propio marco: nunca se le
    * aplica el marco de foto suelta (ni el cacheado del kiosco). */
   const noFrame = sp.get("noFrame") === "1";
+  /** Marco de cada foto de una cuadrícula (`event.gridPieceFrameImage`), lo
+   * ponen ResultStep/BoothMirror/MultiPromptResultStep. Va sobre cada panel
+   * suelto y, si viene `grid` ("2x2"), sobre cada celda de la imagen
+   * completa (en el multi-prompt no viene: el collage tiene su propio marco). */
+  const cellFrameUrlFromQS = sp.get("cellFrameUrl") || undefined;
+  const gridParam = sp.get("grid") || "";
   /** Evento que generó la foto — lo pone ResultStep/BoothMirror al armar el QR.
    * Es la única forma de saberlo acá: esta página se abre en el celular del
    * asistente, donde no existe el sessionStorage del kiosco. */
@@ -85,6 +95,18 @@ export default function SurveyClient() {
    * y `src` ya es ese panel; la imagen completa sale del doc de la tarea. */
   const pieceParam = Number(sp.get("piece"));
   const pieceFromQS = Number.isInteger(pieceParam) && pieceParam >= 1 ? pieceParam - 1 : -1;
+  /** Celdas a enmarcar con `cellFrameUrl` para la foto `idx` (-1 = la
+   * completa); null = esa foto no lleva marco por foto. */
+  const cellGridFor = useMemo(() => {
+    const m = /^(\d)x(\d)$/.exec(gridParam);
+    const full = m ? { cols: Math.max(1, Number(m[1])), rows: Math.max(1, Number(m[2])) } : null;
+    return (idx: number) =>
+      !cellFrameUrlFromQS || kind === "video" ? null : idx >= 0 ? { cols: 1, rows: 1 } : full;
+  }, [cellFrameUrlFromQS, gridParam, kind]);
+  /** Vistas previas con el marco por foto ya puesto, por URL original. */
+  const [framedPreviews, setFramedPreviews] = useState<Record<string, string>>({});
+  /** Lo mismo para la foto única (sin selector de fotos). */
+  const [framedPhoto, setFramedPhoto] = useState("");
   const [fullUrl, setFullUrl] = useState<string | null>(null);
   /** Foto en la vista previa (la última que se tocó). -1 = la imagen completa. */
   const [selectedPiece, setSelectedPiece] = useState(-1);
@@ -199,8 +221,13 @@ export default function SurveyClient() {
   const pieceUrlFor = (idx: number) => (idx < 0 ? fullSrc || "" : pieces[idx] || "");
   const pieceNameFor = (idx: number) => {
     const t = taskIdFromQS || "ia";
-    if (idx < 0) return pieceFromQS >= 0 ? `collage-ia-${t}.jpg` : filenameFromQS || `collage-ia-${t}.jpg`;
-    return `foto-${idx + 1}-${t}.${/\.png(\?|$)/i.test(pieces[idx] || "") ? "png" : "jpg"}`;
+    const name =
+      idx < 0
+        ? pieceFromQS >= 0
+          ? `collage-ia-${t}.jpg`
+          : filenameFromQS || `collage-ia-${t}.jpg`
+        : `foto-${idx + 1}-${t}.${/\.png(\?|$)/i.test(pieces[idx] || "") ? "png" : "jpg"}`;
+    return cellGridFor(idx) ? asPngName(name) : name;
   };
   /** Archivos ya bajados, por URL: iOS solo abre la hoja de compartir dentro
    * del toque, sin un `await fetch` en el medio (igual que `fileRef`). */
@@ -212,7 +239,9 @@ export default function SurveyClient() {
 
   useEffect(() => {
     if (!multiMode) return;
-    for (const idx of picked) {
+    // Con marco por foto se preparan todas (no solo las marcadas): la versión
+    // con marco es también la que se ve en las miniaturas y la vista previa.
+    for (const idx of cellFrameUrlFromQS ? [-1, ...pieces.map((_, i) => i)] : picked) {
       const url = pieceUrlFor(idx);
       if (
         !url ||
@@ -223,13 +252,23 @@ export default function SurveyClient() {
         continue;
       filesLoading.current.add(url);
       const name = pieceNameFor(idx);
-      // Proxy propio: Storage no deja leer el blob desde otro dominio.
-      fetch(`/api/storage/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(name)}`)
-        .then(async (res) => {
-          if (!res.ok) throw new Error(`download ${res.status}`);
-          const blob = await res.blob();
-          filesCache.current.set(url, new File([blob], name, { type: blob.type || "image/jpeg" }));
-        })
+      const cellGrid = cellGridFor(idx);
+      const job = cellGrid
+        ? // Con marco por foto: se compone acá (PNG) y sirve de vista previa.
+          composeCellFramedBlob(url, cellFrameUrlFromQS!, cellGrid.cols, cellGrid.rows).then((blob) => {
+            filesCache.current.set(url, new File([blob], name, { type: "image/png" }));
+            const preview = URL.createObjectURL(blob);
+            setFramedPreviews((prev) => ({ ...prev, [url]: preview }));
+          })
+        : // Proxy propio: Storage no deja leer el blob desde otro dominio.
+          fetch(`/api/storage/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(name)}`).then(
+            async (res) => {
+              if (!res.ok) throw new Error(`download ${res.status}`);
+              const blob = await res.blob();
+              filesCache.current.set(url, new File([blob], name, { type: blob.type || "image/jpeg" }));
+            }
+          );
+      job
         .catch((e) => {
           console.warn("[Survey] no se pudo preparar", name, e);
           filesFailed.current.add(url);
@@ -413,6 +452,7 @@ useEffect(() => {
     // corresponde: el botón queda deshabilitado hasta tener el nuevo.
     setSaved(false);
     setDownloadHref("");
+    setFramedPhoto("");
     fileRef.current = null;
 
     // Limpieza de blob anterior si existe
@@ -451,19 +491,32 @@ useEffect(() => {
         frameToUse = undefined;
       }
 
+      // Marco por foto de una cuadrícula: reemplaza al marco general. Un
+      // panel suelto (elegido o el del QR) lleva uno; la completa, uno por
+      // celda (si vino `grid`).
+      const cellGrid = cellGridFor(selectedPiece >= 0 || pieceFromQS >= 0 ? 0 : -1);
+      if (cellGrid) frameToUse = undefined;
+
       // Si hay frame → componer imagen con marco
       // Si NO hay frame → usamos la foto original directamente
       let finalUrl: string;
       let isFramed = false;
       const fName = effectiveFilename || suggestedName;
 
-      const name = frameToUse
+      const name = cellGrid
+        ? asPngName(fName)
+        : frameToUse
         ? effectiveFilename || `foto-con-marco-${new Date().toISOString().replace(/[:.]/g, "-")}.png`
         : fName;
       // Blob URLs propios, para revocarlos al salir.
       const ownedBlobUrls: string[] = [];
 
-      if (frameToUse) {
+      if (cellGrid) {
+        const blob = await composeCellFramedBlob(photo, cellFrameUrlFromQS!, cellGrid.cols, cellGrid.rows);
+        finalUrl = URL.createObjectURL(blob);
+        ownedBlobUrls.push(finalUrl);
+        isFramed = true;
+      } else if (frameToUse) {
         finalUrl = await composeFramed(photo, frameToUse);
         ownedBlobUrls.push(finalUrl);
         isFramed = true;
@@ -504,6 +557,7 @@ useEffect(() => {
       setDownloadHref(finalUrl);
       setDownloadName(name);
       setSaved(true);
+      if (cellGrid) setFramedPhoto(finalUrl);
 
       revokeRef.current = () => {
         ownedBlobUrls.forEach((u) => URL.revokeObjectURL(u));
@@ -522,6 +576,10 @@ useEffect(() => {
   photo,
   frameUrlFromQS,          // ← importante: agregar esta dependencia
   noFrame,
+  cellGridFor,
+  cellFrameUrlFromQS,
+  selectedPiece,
+  pieceFromQS,
   effectiveFilename,
   suggestedName,
   multiMode,
@@ -762,7 +820,7 @@ useEffect(() => {
                         } ${viewing ? "scale-[1.04]" : ""}`}
                       >
                         <img
-                          src={url}
+                          src={framedPreviews[url] || url}
                           alt={idx < 0 ? "Imagen completa" : `Foto ${idx + 1}`}
                           className="absolute inset-0 h-full w-full object-cover select-none"
                           draggable={false}
@@ -872,7 +930,7 @@ useEffect(() => {
                 />
               ) : (
                 <img
-                  src={photo}
+                  src={(multiMode ? framedPreviews[effectiveSrc || ""] : framedPhoto) || photo}
                   alt="Tu imagen"
                   className="absolute inset-0 w-full h-full object-contain rounded-lg select-none"
                   draggable={false}

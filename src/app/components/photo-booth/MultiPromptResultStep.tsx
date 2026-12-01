@@ -22,6 +22,7 @@ import {
 } from "@/app/components/photo-booth/multiPromptLayout";
 import GridAssembleImage, { parseGridLayout } from "@/app/components/photo-booth/GridAssembleImage";
 import GridPiecePicker from "@/app/components/photo-booth/GridPiecePicker";
+import { composeCellFramedBlob } from "@/app/components/photo-booth/composeFramedImage";
 import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
 
 /** En pantalla las fotos van siempre separadas (aunque el collage descargable
@@ -30,8 +31,8 @@ const SCREEN_MIN_GAP_PCT = 3;
 
 /** Nombre del archivo que baja el QR / el botón de descarga. `piece` = índice
  * de un panel suelto (splitUrls), o sin valor para la imagen completa. */
-function downloadName(taskId: string, hasComposite: boolean, piece?: number) {
-  if (piece !== undefined && piece >= 0) return `foto-${piece + 1}-${taskId}.jpg`;
+function downloadName(taskId: string, hasComposite: boolean, piece?: number, framedPiece = false) {
+  if (piece !== undefined && piece >= 0) return `foto-${piece + 1}-${taskId}.${framedPiece ? "png" : "jpg"}`;
   return hasComposite ? `collage-ia-${taskId}.jpg` : `foto-ia-${taskId}.png`;
 }
 
@@ -43,16 +44,21 @@ export function buildMultiPromptSurveyUrl(opts: {
   hasComposite: boolean;
   eventId?: string;
   piece?: number;
+  /** Marco de cada foto (`gridPieceFrameImage`): /survey lo pone en cada
+   * panel suelto. Sin `grid`, a propósito: el collage completo no tiene
+   * las celdas alineadas con la imagen (margen, fondo y marco del collage). */
+  cellFrameUrl?: string | null;
 }): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const url = new URL(`${origin}/survey`);
   url.searchParams.set("src", opts.downloadUrl);
   url.searchParams.set("kind", "raw");
-  url.searchParams.set("filename", downloadName(opts.taskId, opts.hasComposite, opts.piece));
+  url.searchParams.set("filename", downloadName(opts.taskId, opts.hasComposite, opts.piece, !!opts.cellFrameUrl));
   if (opts.piece !== undefined && opts.piece >= 0) url.searchParams.set("piece", String(opts.piece + 1));
   // El collage ya trae su propio marco (multiPromptFrameImage); el marco de
   // foto suelta del evento no le corresponde — ver `noFrame` en SurveyClient.
   url.searchParams.set("noFrame", "1");
+  if (opts.cellFrameUrl) url.searchParams.set("cellFrameUrl", opts.cellFrameUrl);
   if (opts.eventId) url.searchParams.set("eventId", opts.eventId);
   // Liga la respuesta de la encuesta opcional de /survey a esta foto.
   if (opts.taskId) url.searchParams.set("taskId", opts.taskId);
@@ -129,6 +135,9 @@ export default function MultiPromptResultStep({
     setSelected(-1);
   }, [taskId, firstUrl]);
   const piece = canPick && selected >= 0 ? selected : -1;
+  // Marco de cada foto de la cuadrícula: en pantalla sobre cada celda y en el
+  // panel agrandado; en la descarga, en cada panel suelto.
+  const gridPieceFrameSrc = splitGrid ? event?.gridPieceFrameImage || null : null;
 
   const downloadUrl = piece >= 0 ? pieces![piece] : compositeUrl || urls[0];
   const surveyUrl = useMemo(
@@ -139,8 +148,9 @@ export default function MultiPromptResultStep({
         hasComposite: !!compositeUrl,
         eventId: event?.id,
         piece: piece >= 0 ? piece : undefined,
+        cellFrameUrl: gridPieceFrameSrc,
       }),
-    [taskId, downloadUrl, compositeUrl, event?.id, piece]
+    [taskId, downloadUrl, compositeUrl, event?.id, piece, gridPieceFrameSrc]
   );
 
   const [qrSize, setQrSize] = useState(320);
@@ -155,10 +165,29 @@ export default function MultiPromptResultStep({
     return () => window.removeEventListener("resize", update);
   }, []);
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
+    const framedPiece = piece >= 0 && !!gridPieceFrameSrc;
+    const name = downloadName(taskId, !!compositeUrl, piece >= 0 ? piece : undefined, framedPiece);
+    if (framedPiece) {
+      // Panel suelto con su marco, compuesto acá (PNG).
+      try {
+        const blob = await composeCellFramedBlob(downloadUrl, gridPieceFrameSrc!);
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(href);
+      } catch (err) {
+        console.error("Error generando la descarga con marco:", err);
+        alert("No se pudo generar la imagen con el marco. Inténtalo nuevamente.");
+      }
+      return;
+    }
     // Proxy propio (Content-Disposition: attachment), igual que el video en
     // ResultStep: enlazar directo a Storage abre la imagen en vez de bajarla.
-    const name = downloadName(taskId, !!compositeUrl, piece >= 0 ? piece : undefined);
     const a = document.createElement("a");
     a.href = `/api/storage/download?url=${encodeURIComponent(downloadUrl)}&filename=${encodeURIComponent(name)}`;
     a.download = name;
@@ -184,6 +213,7 @@ export default function MultiPromptResultStep({
             layout={splitGrid}
             className="absolute inset-0"
             flashes={event?.multiPromptAssembleFlashes !== false}
+            cellFrameSrc={gridPieceFrameSrc}
             onAssembled={() => setSplitAssembled(true)}
           />
         ) : boxDims && (
@@ -223,6 +253,7 @@ export default function MultiPromptResultStep({
             onSelect={setSelected}
             imageRatio={tileRatio}
             large={large}
+            frameSrc={gridPieceFrameSrc}
           />
         )}
 

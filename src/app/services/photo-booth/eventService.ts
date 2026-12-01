@@ -134,6 +134,12 @@ export type EventProfile = {
    * 0). Ver `resultImageOffsetStyle` en components/photo-booth/buttonsLift.ts. */
   resultImageOffsetPct?: number;
   frameImage?: string;
+  /** Marco propio de CADA foto de una imagen en cuadrícula (efecto
+   * "cuadrícula desde el centro" y foto dividida del multi-prompt): se dibuja
+   * sobre cada panel en pantalla, en el panel agrandado y en las descargas
+   * (tablet y celular). Con él, la cuadrícula del efecto GRID_ASSEMBLE ya no
+   * lleva el `frameImage` general. Ver components/photo-booth/GridCellFrames.tsx. */
+  gridPieceFrameImage?: string;
   buttonImage?: string;
   loadingPageImage?: string;
   /**
@@ -764,7 +770,7 @@ export async function createEventProfile(
     // Image fields to process
     // "imageFields": el mismo mecanismo genérico (por content-type) también
     // sirve para subir el video del screensaver.
-    const imageFields = ["bgImage", "logoTop", "logoTopLeft", "logoBottom", "frameImage", "buttonImage", "loadingPageImage", "loadingMediaUrl", "splashImage", "screenSaverVideoUrl", "splashCardImage", "splashTitleImage", "splashVideoUrl", "brandingLogoUrl", "screenSaverFolderLogo", "multiPromptFrameImage"];
+    const imageFields = ["bgImage", "logoTop", "logoTopLeft", "logoBottom", "frameImage", "gridPieceFrameImage", "buttonImage", "loadingPageImage", "loadingMediaUrl", "splashImage", "screenSaverVideoUrl", "splashCardImage", "splashTitleImage", "splashVideoUrl", "brandingLogoUrl", "screenSaverFolderLogo", "multiPromptFrameImage"];
 
     for (const field of imageFields) {
       const fileData = data[field];
@@ -1204,7 +1210,7 @@ export async function updateEventProfile(
     // Process image fields
     // "imageFields": el mismo mecanismo genérico (por content-type) también
     // sirve para subir el video del screensaver.
-    const imageFields = ["bgImage", "logoTop", "logoTopLeft", "logoBottom", "frameImage", "buttonImage", "loadingPageImage", "loadingMediaUrl", "splashImage", "screenSaverVideoUrl", "splashCardImage", "splashTitleImage", "splashVideoUrl", "brandingLogoUrl", "screenSaverFolderLogo", "multiPromptFrameImage"];
+    const imageFields = ["bgImage", "logoTop", "logoTopLeft", "logoBottom", "frameImage", "gridPieceFrameImage", "buttonImage", "loadingPageImage", "loadingMediaUrl", "splashImage", "screenSaverVideoUrl", "splashCardImage", "splashTitleImage", "splashVideoUrl", "brandingLogoUrl", "screenSaverFolderLogo", "multiPromptFrameImage"];
     for (const field of imageFields) {
       const fileData = data[field];
       if (fileData === undefined) continue;

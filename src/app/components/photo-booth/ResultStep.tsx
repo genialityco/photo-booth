@@ -116,6 +116,11 @@ export default function ResultStep({
   // imagen ya armada y un panel suelto guardado por celda (`pieceUrls`).
   const gridSpec = gridAssemble ? parseGridLayout(resultGridLayout ?? event?.resultGridLayout) : null;
   const pieces = gridSpec && pieceUrls?.length === gridSpec.cols * gridSpec.rows ? pieceUrls : null;
+  // Marco de cada foto de la cuadrícula (`gridPieceFrameImage`): en ese caso
+  // la cuadrícula ya no lleva el marco general (`frameImage`).
+  const gridPieceFrameSrc = gridSpec ? event?.gridPieceFrameImage || null : null;
+  const gridCols = gridSpec?.cols ?? 1;
+  const gridRows = gridSpec?.rows ?? 1;
   const canPick = !!pieces && gridAssembled;
   const [selectedPiece, setSelectedPiece] = useState(-1);
   useEffect(() => {
@@ -163,7 +168,7 @@ export default function ResultStep({
       url.searchParams.set("kind", "video");
       url.searchParams.set("filename", `video-ia-${taskId}.mp4`);
     } else {
-      const withFrame = enableFrame && !!frameSrc;
+      const withFrame = enableFrame && !!frameSrc && !gridPieceFrameSrc;
       url.searchParams.set("src", activeUrl);
       url.searchParams.set("kind", "raw");
       // Las facetas se guardan en JPEG (ver splitFacetsGrid); con marco,
@@ -171,14 +176,19 @@ export default function ResultStep({
       url.searchParams.set(
         "filename",
         singleIndex >= 0
-          ? `foto-ia-${taskId}-${singleIndex + 1}.${withFrame ? "png" : "jpg"}`
+          ? `foto-ia-${taskId}-${singleIndex + 1}.${withFrame || gridPieceFrameSrc ? "png" : "jpg"}`
           : `foto-ia-${taskId}.png`
       );
       // Un panel de la cuadrícula: /survey muestra solo ese.
       if (piece >= 0) url.searchParams.set("piece", String(piece + 1));
 
-      // Agregar frameUrl solo si enableFrame está activado y hay frameImage
-      if (withFrame) {
+      if (gridPieceFrameSrc) {
+        // Marco de cada foto: /survey lo pone en cada panel y, con `grid`,
+        // en cada celda de la imagen completa.
+        url.searchParams.set("cellFrameUrl", gridPieceFrameSrc);
+        url.searchParams.set("grid", `${gridCols}x${gridRows}`);
+      } else if (withFrame) {
+        // Agregar frameUrl solo si enableFrame está activado y hay frameImage
         url.searchParams.set("frameUrl", frameSrc);
       }
     }
@@ -193,7 +203,7 @@ export default function ResultStep({
     if (taskId) url.searchParams.set("taskId", taskId);
 
     return url.toString();
-  }, [origin, activeUrl, videoUrl, taskId, enableFrame, frameSrc, event?.id, singleIndex, piece]);
+  }, [origin, activeUrl, videoUrl, taskId, enableFrame, frameSrc, event?.id, singleIndex, piece, gridPieceFrameSrc, gridCols, gridRows]);
 
   // === Componer imagen con marco (para preview en pantalla) ===
   const [framedImageUrl, setFramedImageUrl] = useState<string>("");
@@ -203,9 +213,11 @@ export default function ResultStep({
 
     const composeFrame = async () => {
       try {
+        // Cuadrícula con marco por foto: ese marco en cada celda, sin el general.
+        const wholeFrame = enableFrame && !!frameSrc && !gridPieceFrameSrc;
         // Si no hay marco NI branding, mostrar la imagen tal cual (evita el
         // round-trip a canvas cuando no hace falta componer nada).
-        if ((!enableFrame || !frameSrc) && !brandingLogoSrc && !brandingFooterText) {
+        if (!wholeFrame && !gridPieceFrameSrc && !brandingLogoSrc && !brandingFooterText) {
           setFramedImageUrl(aiUrl);
           return;
         }
@@ -213,7 +225,10 @@ export default function ResultStep({
         const dataUrl = await composeFramedImageDataUrl({
           aiUrl,
           frameSrc,
-          enableFrame,
+          enableFrame: wholeFrame,
+          cellFrame: gridPieceFrameSrc
+            ? { src: gridPieceFrameSrc, cols: gridCols, rows: gridRows }
+            : null,
           brandingLogoSrc,
           brandingFooterText,
           width: pixelDims.width,
@@ -227,7 +242,7 @@ export default function ResultStep({
     };
 
     composeFrame();
-  }, [aiUrl, frameSrc, enableFrame, brandingLogoSrc, brandingFooterText, pixelDims.width, pixelDims.height]);
+  }, [aiUrl, frameSrc, enableFrame, brandingLogoSrc, brandingFooterText, pixelDims.width, pixelDims.height, gridPieceFrameSrc, gridCols, gridRows]);
 
   // Lo mismo para cada faceta del carrusel. Mientras se componen (o si
   // alguna falla) se muestra la faceta sin marco.
@@ -325,14 +340,21 @@ export default function ResultStep({
       return;
     }
     try {
+      // Un panel de la cuadrícula tiene la proporción de su celda (W/cols ×
+      // H/rows), no la de la foto completa: con el mismo ancho, el alto es
+      // H·cols/rows (en 2x2, igual). Así el "cover" no le recorta nada.
+      const isPiece = piece >= 0;
       const canvas = await composeFramedCanvas({
         aiUrl: activeUrl,
         frameSrc,
-        enableFrame,
+        enableFrame: enableFrame && !gridPieceFrameSrc,
+        cellFrame: gridPieceFrameSrc
+          ? { src: gridPieceFrameSrc, cols: isPiece ? 1 : gridCols, rows: isPiece ? 1 : gridRows }
+          : null,
         brandingLogoSrc,
         brandingFooterText,
         width: pixelDims.width,
-        height: pixelDims.height,
+        height: isPiece ? Math.round((pixelDims.height * gridCols) / gridRows) : pixelDims.height,
       });
 
       // Exportar como blob
@@ -444,6 +466,7 @@ export default function ResultStep({
                         finalSrc={framedImageUrl || undefined}
                         layout={resultGridLayout ?? event?.resultGridLayout}
                         className="absolute inset-0"
+                        cellFrameSrc={gridPieceFrameSrc}
                         onAssembled={() => setGridAssembled(true)}
                       />
                     ) : framedImageUrl ? (
@@ -491,6 +514,7 @@ export default function ResultStep({
                       rows={gridSpec.rows}
                       selected={piece}
                       onSelect={setSelectedPiece}
+                      frameSrc={gridPieceFrameSrc}
                     />
                   )}
 
