@@ -22,7 +22,7 @@ import {
 } from "@/app/components/photo-booth/multiPromptLayout";
 import GridAssembleImage, { parseGridLayout } from "@/app/components/photo-booth/GridAssembleImage";
 import GridPiecePicker from "@/app/components/photo-booth/GridPiecePicker";
-import { buttonsLiftStyle, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
+import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
 
 /** En pantalla las fotos van siempre separadas (aunque el collage descargable
  * las tenga pegadas): es la vista de "tus fotos", no el collage. */
@@ -286,6 +286,8 @@ export default function MultiPromptResultStep({
               colorTo={event?.splashButtonColorTo}
               width="clamp(96px, 30vw, 260px)"
               height="clamp(36px, 6vh, 52px)"
+              scale={buttonsScaleFactor(event?.buttonsScalePct)}
+              textScale={buttonsTextScaleFactor(event?.buttonsTextScalePct)}
               clickEffect={buttonClickEffect}
             />
             <ButtonPrimary
@@ -296,6 +298,8 @@ export default function MultiPromptResultStep({
               colorTo={event?.splashButtonColorTo}
               width="clamp(96px, 30vw, 260px)"
               height="clamp(36px, 6vh, 52px)"
+              scale={buttonsScaleFactor(event?.buttonsScalePct)}
+              textScale={buttonsTextScaleFactor(event?.buttonsTextScalePct)}
               clickEffect={buttonClickEffect}
             />
           </div>

@@ -14,7 +14,7 @@ import { useFitAspectBox } from "@/app/components/photo-booth/useFitAspectBox";
 import FacetCarousel3D from "@/app/components/photo-booth/FacetCarousel3D";
 import GridAssembleImage, { parseGridLayout } from "@/app/components/photo-booth/GridAssembleImage";
 import GridPiecePicker from "@/app/components/photo-booth/GridPiecePicker";
-import { buttonsLiftStyle, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
+import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
 
 /** Tamaño de la faceta activa del carrusel respecto de la caja disponible. */
 const FACET_CARD_SCALE = 0.78;
@@ -48,6 +48,10 @@ type Props = {
   /** `event.buttonsLiftPct` — ver buttonsLift.ts. Prop explícita por el
    * mismo motivo que `resultImageEffect` (evento cacheado viejo). */
   buttonsLiftPct?: number;
+  /** `event.buttonsScalePct` — ver buttonsLift.ts. Prop explícita por lo mismo. */
+  buttonsScalePct?: number;
+  /** `event.buttonsTextScalePct` — ver buttonsLift.ts. Prop explícita por lo mismo. */
+  buttonsTextScalePct?: number;
   /** `event.resultImageOffsetPct` — ver buttonsLift.ts. */
   resultImageOffsetPct?: number;
   /** Paneles sueltos (`splitUrls` de la tarea) de una imagen con
@@ -71,6 +75,8 @@ export default function ResultStep({
   facetIndex = 0,
   onFacetIndexChange,
   buttonsLiftPct,
+  buttonsScalePct,
+  buttonsTextScalePct,
   resultImageOffsetPct,
   pieceUrls,
 }: Props) {
@@ -82,6 +88,8 @@ export default function ResultStep({
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const [style, setStyle] = useState<StyleProfile | null>(null);
   const [event, setEvent] = useState<EventProfile | null>(null);
+  const buttonScale = buttonsScaleFactor(buttonsScalePct ?? event?.buttonsScalePct);
+  const buttonTextScale = buttonsTextScaleFactor(buttonsTextScalePct ?? event?.buttonsTextScalePct);
   const [qrSize, setQrSize] = useState(500);
   const enableFrame = event?.enableFrame ?? style?.enableFrame ?? true;
   const frameSrc = event?.frameImage ?? null;
@@ -529,7 +537,10 @@ export default function ResultStep({
             colorTo={event?.splashButtonColorTo}
             width="clamp(96px, 30vw, 310px)"
             height="clamp(40px, 8vh, 60px)"
-            className="flex-1 basis-0 min-w-0 max-w-[310px]"
+            className="flex-1 basis-0 min-w-0"
+            maxWidth={310}
+            scale={buttonScale}
+            textScale={buttonTextScale}
             clickEffect={buttonClickEffect}
           />
           <ButtonPrimary
@@ -540,7 +551,10 @@ export default function ResultStep({
             colorTo={event?.splashButtonColorTo}
             width="clamp(96px, 30vw, 310px)"
             height="clamp(40px, 8vh, 60px)"
-            className="flex-1 basis-0 min-w-0 max-w-[310px]"
+            className="flex-1 basis-0 min-w-0"
+            maxWidth={310}
+            scale={buttonScale}
+            textScale={buttonTextScale}
             clickEffect={buttonClickEffect}
           />
         </div>

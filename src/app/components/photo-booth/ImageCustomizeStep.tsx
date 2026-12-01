@@ -12,7 +12,7 @@ import {
   scaledLogoStyle,
   scaledWideLogoStyle,
 } from "@/app/components/photo-booth/logoBarSizing";
-import { buttonsLiftStyle } from "@/app/components/photo-booth/buttonsLift";
+import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor } from "@/app/components/photo-booth/buttonsLift";
 
 // Cada opción es una PALETA de varios colores (no un color plano). Debe
 // coincidir con TEXTURE_LABELS en functions/src/index.ts (mismos "value" de
@@ -54,6 +54,8 @@ export default function ImageCustomizeStep({
   buttonColorTo,
   buttonClickEffect,
   buttonsLiftPct,
+  buttonsScalePct,
+  buttonsTextScalePct,
   logoLeftSrc,
   logoRightSrc,
   logoLeftScalePct,
@@ -71,6 +73,10 @@ export default function ImageCustomizeStep({
   buttonClickEffect?: ButtonClickEffectId;
   /** `event.buttonsLiftPct` — ver buttonsLift.ts. */
   buttonsLiftPct?: number;
+  /** `event.buttonsScalePct` — ver buttonsLift.ts. */
+  buttonsScalePct?: number;
+  /** `event.buttonsTextScalePct` — ver buttonsLift.ts. */
+  buttonsTextScalePct?: number;
   /** Logos del evento (arriba y abajo en el resto del wizard), mostrados
    * juntos bien arriba acá para dejarle el resto del alto a la foto y las
    * configuraciones. */
@@ -296,6 +302,8 @@ export default function ImageCustomizeStep({
             width="100%"
             height="clamp(52px, 8.5vh, 84px)"
             textClassName="text-lg sm:text-2xl"
+            scale={buttonsScaleFactor(buttonsScalePct)}
+            textScale={buttonsTextScaleFactor(buttonsTextScalePct)}
             clickEffect={buttonClickEffect}
           />
         </div>

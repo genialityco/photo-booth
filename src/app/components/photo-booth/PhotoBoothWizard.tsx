@@ -1277,6 +1277,8 @@ export default function PhotoBoothWizard({
                   buttonColorTo={eventData?.splashButtonColorTo}
                   buttonClickEffect={eventData?.buttonClickEffect}
                   buttonsLiftPct={eventData?.buttonsLiftPct}
+                  buttonsScalePct={eventData?.buttonsScalePct}
+                  buttonsTextScalePct={eventData?.buttonsTextScalePct}
                   aspectRatio={eventData?.photoAspectRatio}
                 />
               </motion.div>
@@ -1298,6 +1300,8 @@ export default function PhotoBoothWizard({
                   buttonColorTo={eventData?.splashButtonColorTo}
                   buttonClickEffect={eventData?.buttonClickEffect}
                   buttonsLiftPct={eventData?.buttonsLiftPct}
+                  buttonsScalePct={eventData?.buttonsScalePct}
+                  buttonsTextScalePct={eventData?.buttonsTextScalePct}
                   logoLeftSrc={cornerLogos ? cornerLogos.topLeft?.src : style?.logoLandingTop}
                   logoRightSrc={cornerLogos ? cornerLogos.topRight?.src : style?.logoLandingBottom}
                   logoLeftScalePct={cornerLogos ? cornerLogos.topLeft?.scalePct : logoTopScalePct}
@@ -1453,6 +1457,8 @@ export default function PhotoBoothWizard({
                   facetIndex={facetIndex}
                   onFacetIndexChange={setFacetIndex}
                   buttonsLiftPct={eventData?.buttonsLiftPct}
+                  buttonsScalePct={eventData?.buttonsScalePct}
+                  buttonsTextScalePct={eventData?.buttonsTextScalePct}
                   resultImageOffsetPct={eventData?.resultImageOffsetPct}
                   pieceUrls={splitUrls}
                 />

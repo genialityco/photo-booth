@@ -39,6 +39,18 @@ type ButtonPrimaryProps = {
   ariaLabel?: string;
   /** Animación disparada al hacer click (configurable por evento). Default "NONE". */
   clickEffect?: ButtonClickEffectId;
+  /** Ancho máximo (px, rem, %...). Va como prop y no como clase `max-w-*`
+   * para que también lo escale `scale`. */
+  maxWidth?: number | string;
+  /** Factor de tamaño (1 = normal), de `event.buttonsScalePct` — ver
+   * buttonsScaleFactor en components/photo-booth/buttonsLift.ts. Escala
+   * ancho, alto, maxWidth y texto; el ancho nunca pasa del 100% del
+   * contenedor, para que un botón de ancho en % no se desborde. */
+  scale?: number;
+  /** Factor extra solo para el texto (1 = normal), de
+   * `event.buttonsTextScalePct` — ver buttonsTextScaleFactor en
+   * components/photo-booth/buttonsLift.ts. Se multiplica con `scale`. */
+  textScale?: number;
 };
 
 export default function ButtonPrimary({
@@ -55,6 +67,9 @@ export default function ButtonPrimary({
   disabled = false,
   ariaLabel,
   clickEffect = "NONE",
+  maxWidth,
+  scale = 1,
+  textScale = 1,
 }: ButtonPrimaryProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const [pressed, setPressed] = useState(false);
@@ -73,8 +88,31 @@ export default function ButtonPrimary({
     return size;
   };
 
-  const widthStyle = normalizeSize(width);
-  const heightStyle = normalizeSize(height);
+  const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  const scaled = s !== 1;
+  // Con escala, el ancho/maxWidth se topean al 100% del contenedor: un botón
+  // con width="100%" agrandado no debe salirse de su columna.
+  const widthStyle = scaled
+    ? `min(calc(${normalizeSize(width)} * ${s}), 100%)`
+    : normalizeSize(width);
+  const heightStyle = scaled ? `calc(${normalizeSize(height)} * ${s})` : normalizeSize(height);
+  const maxWidthStyle =
+    maxWidth === undefined
+      ? undefined
+      : scaled
+        ? `min(calc(${normalizeSize(maxWidth)} * ${s}), 100%)`
+        : normalizeSize(maxWidth);
+  const sizeStyle: React.CSSProperties = {
+    width: widthStyle,
+    height: heightStyle,
+    ...(maxWidthStyle ? { maxWidth: maxWidthStyle } : {}),
+  };
+  // El tamaño de fuente lo fijan las clases/estilo del <span> externo; el
+  // interno lo multiplica en `em`, así funciona con cualquier textClassName
+  // o textStyle que traiga el llamador.
+  const t = s * (Number.isFinite(textScale) && textScale > 0 ? textScale : 1);
+  const labelNode =
+    t !== 1 ? <span style={{ fontSize: `${t}em`, whiteSpace: "nowrap" }}>{label}</span> : label;
   const isPressedLook = pressed && !disabled;
 
   const commonProps = {
@@ -115,7 +153,7 @@ export default function ButtonPrimary({
           "disabled:opacity-60 disabled:cursor-not-allowed disabled:translate-y-0",
           className,
         ].join(" ")}
-        style={{ width: widthStyle, height: heightStyle }}
+        style={sizeStyle}
       >
         <img
           src={imageSrc}
@@ -134,7 +172,7 @@ export default function ButtonPrimary({
           ].join(" ")}
           style={textStyle}
         >
-          {label}
+          {labelNode}
         </span>
       </button>
     );
@@ -161,8 +199,7 @@ export default function ButtonPrimary({
         className,
       ].join(" ")}
       style={{
-        width: widthStyle,
-        height: heightStyle,
+        ...sizeStyle,
         borderRadius: 999,
         background: `linear-gradient(180deg, ${colorFrom}, ${colorTo})`,
         transform: isPressedLook ? "translateY(6px)" : undefined,
@@ -182,7 +219,7 @@ export default function ButtonPrimary({
         ].join(" ")}
         style={{ fontFamily: "var(--font-splash-anton), sans-serif", letterSpacing: "1.6px", ...textStyle }}
       >
-        {label}
+        {labelNode}
       </span>
     </button>
   );

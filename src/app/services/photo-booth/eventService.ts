@@ -121,6 +121,14 @@ export type EventProfile = {
    * pantalla (0 a 30, sin valor = 0 = posición de siempre). Ver
    * components/photo-booth/buttonsLift.ts. */
   buttonsLiftPct?: number;
+  /** Tamaño de los botones del booth, en % de su tamaño normal (50 a 200,
+   * sin valor = 100). Ver `buttonsScaleFactor` en
+   * components/photo-booth/buttonsLift.ts. */
+  buttonsScalePct?: number;
+  /** Tamaño del texto de los botones del booth, en % (50 a 200, sin valor =
+   * 100); se multiplica con `buttonsScalePct`. Ver `buttonsTextScaleFactor`
+   * en components/photo-booth/buttonsLift.ts. */
+  buttonsTextScalePct?: number;
   /** Desplazamiento vertical de la foto en la pantalla de resultado, en % del
    * alto de la pantalla (-30 a 30; positivo sube, negativo baja; sin valor =
    * 0). Ver `resultImageOffsetStyle` en components/photo-booth/buttonsLift.ts. */
@@ -942,6 +950,14 @@ export async function createEventProfile(
       docData.buttonsLiftPct = data.buttonsLiftPct;
     }
 
+    if (data.buttonsScalePct !== undefined) {
+      docData.buttonsScalePct = data.buttonsScalePct;
+    }
+
+    if (data.buttonsTextScalePct !== undefined) {
+      docData.buttonsTextScalePct = data.buttonsTextScalePct;
+    }
+
     if (data.resultImageOffsetPct !== undefined) {
       docData.resultImageOffsetPct = data.resultImageOffsetPct;
     }
@@ -1126,6 +1142,8 @@ export async function updateEventProfile(
     if (data.logoBottomScalePct !== undefined) docData.logoBottomScalePct = data.logoBottomScalePct;
     if (data.logoBottomAlign !== undefined) docData.logoBottomAlign = data.logoBottomAlign;
     if (data.buttonsLiftPct !== undefined) docData.buttonsLiftPct = data.buttonsLiftPct;
+    if (data.buttonsScalePct !== undefined) docData.buttonsScalePct = data.buttonsScalePct;
+    if (data.buttonsTextScalePct !== undefined) docData.buttonsTextScalePct = data.buttonsTextScalePct;
     if (data.resultImageOffsetPct !== undefined) docData.resultImageOffsetPct = data.resultImageOffsetPct;
     if (data.mirrorScreenEnabled !== undefined) docData.mirrorScreenEnabled = data.mirrorScreenEnabled;
     if (data.screenSaverInactivityTimeoutSec !== undefined) docData.screenSaverInactivityTimeoutSec = data.screenSaverInactivityTimeoutSec;

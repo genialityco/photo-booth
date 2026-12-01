@@ -6,7 +6,7 @@ import ButtonPrimary from "@/app/components/common/ButtonPrimary";
 import type { ButtonClickEffectId } from "@/app/components/common/click-effects";
 import { getAspectClassName, type PhotoAspectRatio } from "@/app/components/photo-booth/photoAspectRatio";
 import { useFitAspectBox } from "@/app/components/photo-booth/useFitAspectBox";
-import { buttonsLiftStyle } from "@/app/components/photo-booth/buttonsLift";
+import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor } from "@/app/components/photo-booth/buttonsLift";
 
 export default function PreviewStep({
   framedShot,
@@ -21,10 +21,16 @@ export default function PreviewStep({
   buttonColorTo,
   buttonClickEffect,
   buttonsLiftPct,
+  buttonsScalePct,
+  buttonsTextScalePct,
   readOnly = false,
 }: {
   /** `event.buttonsLiftPct` — ver buttonsLift.ts. */
   buttonsLiftPct?: number;
+  /** `event.buttonsScalePct` — ver buttonsLift.ts. */
+  buttonsScalePct?: number;
+  /** `event.buttonsTextScalePct` — ver buttonsLift.ts. */
+  buttonsTextScalePct?: number;
   framedShot: string; // foto con marco (no se usa visualmente)
   rawShot?: string; // foto sin marco (para mostrar)
   boxSize?: string;
@@ -106,7 +112,10 @@ export default function PreviewStep({
               label="REPETIR"
               width="clamp(120px, 40vw, 310px)"
               height="clamp(40px, 8vh, 60px)"
-              className="flex-1 max-w-[310px]"
+              className="flex-1"
+              maxWidth={310}
+              scale={buttonsScaleFactor(buttonsScalePct)}
+              textScale={buttonsTextScaleFactor(buttonsTextScalePct)}
               clickEffect={buttonClickEffect}
             />
             {onConfirm && (
@@ -118,7 +127,10 @@ export default function PreviewStep({
                 label="CONFIRMAR"
                 width="clamp(120px, 40vw, 310px)"
                 height="clamp(40px, 8vh, 60px)"
-                className="flex-1 max-w-[310px]"
+                className="flex-1"
+                maxWidth={310}
+                scale={buttonsScaleFactor(buttonsScalePct)}
+                textScale={buttonsTextScaleFactor(buttonsTextScalePct)}
                 clickEffect={buttonClickEffect}
               />
             )}

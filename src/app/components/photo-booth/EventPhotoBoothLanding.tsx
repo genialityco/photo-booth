@@ -9,7 +9,7 @@ import {
 } from "@/app/services/photo-booth/brandService";
 import ButtonPrimary from "@/app/components/common/ButtonPrimary";
 import TopLogosBar, { BottomLogoBar } from "@/app/components/photo-booth/TopLogosBar";
-import { buttonsLiftStyle } from "@/app/components/photo-booth/buttonsLift";
+import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor } from "@/app/components/photo-booth/buttonsLift";
 
 export default function EventPhotoBoothLanding({
   event,
@@ -326,6 +326,8 @@ export default function EventPhotoBoothLanding({
             clickEffect={event.buttonClickEffect}
             width={wide ? "55%" : "80%"}
             height={wide ? "clamp(84px, 12vh, 150px)" : "clamp(52px, 8.5vh, 84px)"}
+            scale={buttonsScaleFactor(event.buttonsScalePct)}
+            textScale={buttonsTextScaleFactor(event.buttonsTextScalePct)}
             textClassName={wide ? undefined : "text-lg sm:text-xl md:text-2xl"}
             textStyle={
               wide

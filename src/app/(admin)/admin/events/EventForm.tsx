@@ -41,7 +41,14 @@ import LoadingMediaUploadField from "./LoadingMediaUploadField";
 import HeaderLogoEditor from "./HeaderLogoEditor";
 import SplashLayoutEditor from "./SplashLayoutEditor";
 import BoothFlowPanel from "./BoothFlowPanel";
-import { BUTTONS_LIFT_MAX_PCT, RESULT_IMAGE_OFFSET_MAX_PCT } from "@/app/components/photo-booth/buttonsLift";
+import {
+  BUTTONS_LIFT_MAX_PCT,
+  BUTTONS_SCALE_MAX_PCT,
+  BUTTONS_SCALE_MIN_PCT,
+  BUTTONS_TEXT_SCALE_MAX_PCT,
+  BUTTONS_TEXT_SCALE_MIN_PCT,
+  RESULT_IMAGE_OFFSET_MAX_PCT,
+} from "@/app/components/photo-booth/buttonsLift";
 import MultiImageUploadField from "./MultiImageUploadField";
 import SurveyEditor, { SurveyResultsPanel } from "./SurveyEditor";
 import {
@@ -270,6 +277,111 @@ function ButtonsLiftField({
   );
 }
 
+/** "Tamaño de los botones" — ver buttonsScaleFactor en
+ * components/photo-booth/buttonsLift.ts. 100 = tamaño de siempre. */
+function ButtonsScaleField({
+  value,
+  onChange,
+}: {
+  value?: number;
+  onChange: (value: number | undefined) => void;
+}) {
+  const label = "Tamaño de los botones";
+  return (
+    <div>
+      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+        {label}
+      </label>
+      <div className="flex items-center gap-3">
+        <span className="text-xs text-gray-500 shrink-0">Más chicos</span>
+        <input
+          type="range"
+          min={BUTTONS_SCALE_MIN_PCT}
+          max={BUTTONS_SCALE_MAX_PCT}
+          step={5}
+          value={value ?? 100}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="flex-1 min-w-0 accent-blue-600"
+          aria-label={label}
+        />
+        <span className="text-xs text-gray-500 shrink-0">Más grandes</span>
+        <div className="flex items-center gap-1 shrink-0">
+          <input
+            type="number"
+            min={BUTTONS_SCALE_MIN_PCT}
+            max={BUTTONS_SCALE_MAX_PCT}
+            value={value ?? ""}
+            placeholder="100"
+            onChange={(e) =>
+              onChange(e.target.value === "" ? undefined : Number(e.target.value))
+            }
+            className="w-20 px-2 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
+          <span className="text-sm text-gray-500">%</span>
+        </div>
+      </div>
+      <p className="text-xs text-gray-500 mt-1">
+        % del tamaño normal de los botones (100 = tamaño de siempre, entre {BUTTONS_SCALE_MIN_PCT}% y{" "}
+        {BUTTONS_SCALE_MAX_PCT}%). Aplica a los mismos botones que &quot;Subir los botones&quot;: inicio de la
+        selección de marca, preview, personalización y resultado. La splash tiene su propio editor.
+      </p>
+    </div>
+  );
+}
+
+/** "Tamaño del texto de los botones" — ver buttonsTextScaleFactor en
+ * components/photo-booth/buttonsLift.ts. 100 = tamaño de siempre. */
+function ButtonsTextScaleField({
+  value,
+  onChange,
+}: {
+  value?: number;
+  onChange: (value: number | undefined) => void;
+}) {
+  const label = "Tamaño del texto de los botones";
+  return (
+    <div>
+      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+        {label}
+      </label>
+      <div className="flex items-center gap-3">
+        <span className="text-xs text-gray-500 shrink-0">Más chico</span>
+        <input
+          type="range"
+          min={BUTTONS_TEXT_SCALE_MIN_PCT}
+          max={BUTTONS_TEXT_SCALE_MAX_PCT}
+          step={5}
+          value={value ?? 100}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="flex-1 min-w-0 accent-blue-600"
+          aria-label={label}
+        />
+        <span className="text-xs text-gray-500 shrink-0">Más grande</span>
+        <div className="flex items-center gap-1 shrink-0">
+          <input
+            type="number"
+            min={BUTTONS_TEXT_SCALE_MIN_PCT}
+            max={BUTTONS_TEXT_SCALE_MAX_PCT}
+            value={value ?? ""}
+            placeholder="100"
+            onChange={(e) =>
+              onChange(e.target.value === "" ? undefined : Number(e.target.value))
+            }
+            className="w-20 px-2 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
+          <span className="text-sm text-gray-500">%</span>
+        </div>
+      </div>
+      <p className="text-xs text-gray-500 mt-1">
+        % del tamaño normal del texto de los botones (100 = tamaño de siempre, entre{" "}
+        {BUTTONS_TEXT_SCALE_MIN_PCT}% y {BUTTONS_TEXT_SCALE_MAX_PCT}%), sin cambiar el tamaño del botón. Se suma al
+        &quot;Tamaño de los botones&quot;: si los botones están al 150% y el texto al 80%, el texto queda al 120%.
+        Un texto muy grande puede salirse del botón.
+      </p>
+    </div>
+  );
+}
+
 /** "Mover la imagen del resultado" — ver resultImageOffsetStyle en
  * components/photo-booth/buttonsLift.ts. Positivo sube, negativo baja. */
 function ResultImageOffsetField({
@@ -433,6 +545,8 @@ export default function EventForm({
     logoBottomScalePct: event?.logoBottomScalePct,
     logoBottomAlign: event?.logoBottomAlign,
     buttonsLiftPct: event?.buttonsLiftPct,
+    buttonsScalePct: event?.buttonsScalePct,
+    buttonsTextScalePct: event?.buttonsTextScalePct,
     resultImageOffsetPct: event?.resultImageOffsetPct,
     frameImage: event?.frameImage || "",
     buttonImage: event?.buttonImage || "",
@@ -952,6 +1066,16 @@ export default function EventForm({
           <ButtonsLiftField
             value={formData.buttonsLiftPct}
             onChange={(value) => setField("buttonsLiftPct", value)}
+          />
+
+          <ButtonsScaleField
+            value={formData.buttonsScalePct}
+            onChange={(value) => setField("buttonsScalePct", value)}
+          />
+
+          <ButtonsTextScaleField
+            value={formData.buttonsTextScalePct}
+            onChange={(value) => setField("buttonsTextScalePct", value)}
           />
 
           <ResultImageOffsetField
