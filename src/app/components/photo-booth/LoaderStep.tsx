@@ -303,14 +303,23 @@ export default function LoaderStep({
         {loadingEffect === "CUSTOM" && customIndicatorUrl ? (
           // GIF/imagen/video del evento en lugar del anillo, con el mismo
           // tamaño base que el anillo × la escala del admin.
+          //
+          // Ese tamaño es un máximo, no un mínimo: es el único hijo de la
+          // columna que puede encogerse (`minHeight: 0` + shrink; textos,
+          // porcentaje y estilo van `flex-shrink-0`). Antes tenía alto fijo y,
+          // con los logos, el título y el subtítulo, la columna (centrada)
+          // pasaba del alto de la pantalla: el GIF se veía enorme y todo se
+          // salía por arriba y por abajo. Ahora cede alto y el
+          // `object-contain` lo achica sin deformarlo.
           <>
             <div
-              className="relative flex items-center justify-center"
+              className="relative flex items-center justify-center shrink"
               style={{
                 width: `calc(${wide ? "clamp(220px, 32vmin, 380px)" : "clamp(125px, 16vmin, 185px)"} * ${customIndicatorScale})`,
                 height: `calc(${wide ? "clamp(220px, 32vmin, 380px)" : "clamp(125px, 16vmin, 185px)"} * ${customIndicatorScale})`,
                 maxWidth: "88vw",
-                maxHeight: "45vh",
+                maxHeight: "45dvh",
+                minHeight: 0,
               }}
             >
               {isVideoMediaSrc(customIndicatorUrl) ? (
@@ -336,7 +345,7 @@ export default function LoaderStep({
             </div>
             {event?.loadingIndicatorShowPercent !== false && (
               <span
-                className="font-black drop-shadow-sm -mt-2"
+                className="flex-shrink-0 font-black drop-shadow-sm -mt-2"
                 style={{ fontSize: "clamp(1.7rem, 4.5vmin, 2.5rem)", color: loadingPercentColor }}
               >
                 {progress}%
@@ -409,7 +418,7 @@ export default function LoaderStep({
           </>
         )}
 
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex-shrink-0 flex flex-col items-center gap-2">
           <h1
             className="text-center font-black uppercase tracking-tight drop-shadow-sm"
             style={{
@@ -438,7 +447,7 @@ export default function LoaderStep({
 
         {brandName && (
           <div
-            className={`inline-flex items-center gap-2 bg-white/85 backdrop-blur-sm rounded-full shadow-lg ${
+            className={`flex-shrink-0 inline-flex items-center gap-2 bg-white/85 backdrop-blur-sm rounded-full shadow-lg ${
               wide ? "px-6 py-3" : "px-4 py-2"
             }`}
           >

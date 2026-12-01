@@ -15,7 +15,37 @@ import { app } from "@/firebaseConfig";
 // reproduce WEBM, y MP4 (H.264) anda en todos lados.
 // PNG/WEBP (incluye APNG y WEBP animados) además de GIF: el indicador de
 // carga personalizado (loadingIndicatorUrl) también usa este campo.
-const ACCEPTED_TYPES = ["image/gif", "image/png", "image/webp", "video/webm", "video/mp4"];
+// SVG animado: se dibuja con <img>, así que anima con SMIL (<animate>,
+// <animateTransform>...) o con CSS (@keyframes dentro del SVG), que es lo
+// que exportan SVGator (modo CSS), Figma+plugins, etc. Los SVG animados con
+// JavaScript no se mueven: <img> nunca ejecuta scripts del SVG, que es
+// justamente lo que hace seguro mostrar un archivo subido.
+const ACCEPTED_TYPES = [
+  "image/gif",
+  "image/png",
+  "image/webp",
+  "image/svg+xml",
+  "video/webm",
+  "video/mp4",
+];
+
+// Algunos sistemas entregan `file.type` vacío para .svg (y a veces para
+// .webm). El contentType importa: Storage lo devuelve como Content-Type, y un
+// SVG servido como octet-stream no se dibuja en <img>.
+const TYPE_BY_EXTENSION: Record<string, string> = {
+  gif: "image/gif",
+  png: "image/png",
+  webp: "image/webp",
+  svg: "image/svg+xml",
+  webm: "video/webm",
+  mp4: "video/mp4",
+};
+
+function resolveFileType(file: File): string {
+  if (file.type) return file.type;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return TYPE_BY_EXTENSION[ext] ?? "";
+}
 
 export default function LoadingMediaUploadField({
   label,
@@ -50,8 +80,9 @@ export default function LoadingMediaUploadField({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!ACCEPTED_TYPES.includes(file.type)) {
-      alert("Solo se aceptan archivos GIF, PNG, WEBP, MP4 o WEBM.");
+    const fileType = resolveFileType(file);
+    if (!ACCEPTED_TYPES.includes(fileType)) {
+      alert("Solo se aceptan archivos GIF, PNG, WEBP, SVG, MP4 o WEBM.");
       return;
     }
 
@@ -75,7 +106,7 @@ export default function LoadingMediaUploadField({
     setPreview(URL.createObjectURL(file));
 
     const uploadTask = uploadBytesResumable(storageRef, file, {
-      contentType: file.type || "application/octet-stream",
+      contentType: fileType,
     });
     uploadTaskRef.current = uploadTask;
     uploadTask.on(
@@ -161,14 +192,14 @@ export default function LoadingMediaUploadField({
         ) : (
           <div className="text-center py-6">
             <p className="text-gray-600">Haz clic para seleccionar un video o GIF</p>
-            <p className="text-xs text-gray-500 mt-1">GIF, PNG, WEBP, MP4 o WEBM (máx 25MB; animados y videos en loop)</p>
+            <p className="text-xs text-gray-500 mt-1">GIF, PNG, WEBP, SVG, MP4 o WEBM (máx 25MB; animados y videos en loop)</p>
           </div>
         )}
       </div>
       <input
         ref={fileInputRef}
         type="file"
-        accept={ACCEPTED_TYPES.join(",")}
+        accept={[...ACCEPTED_TYPES, ".svg"].join(",")}
         onChange={handleFileChange}
         className="hidden"
       />

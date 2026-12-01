@@ -1697,7 +1697,8 @@ export default function EventForm({
                 onChange={(value) => setField("loadingIndicatorUrl", value)}
               />
               <p className="text-xs text-gray-500 -mt-2">
-                Ideal un GIF o PNG/WEBP animado con fondo transparente, cuadrado. También acepta MP4/WEBM
+                Ideal un GIF, PNG/WEBP o SVG animado con fondo transparente, cuadrado. El SVG anima si usa
+                SMIL o CSS (no si la animación depende de JavaScript). También acepta MP4/WEBM
                 (en modo ahorro de datos el video se omite y vuelve el anillo). Sin archivo se muestra el anillo.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
