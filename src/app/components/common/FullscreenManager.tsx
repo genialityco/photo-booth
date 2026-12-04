@@ -43,10 +43,24 @@ export default function FullscreenManager() {
   useEffect(() => {
     if (disabled) return; // vistas de admin / galería: sin fullscreen forzado
 
-    const el = document.documentElement as HTMLElement & {
+    // Dentro del marco vertical del booth (PortraitFrame, mismo origen) la
+    // pantalla completa se pide sobre el documento DE AFUERA: pedirla sobre
+    // el iframe lo expandiría a toda la pantalla y se perdería el marco. Los
+    // toques ocurren acá adentro, pero la activación de usuario se propaga a
+    // los documentos padre, así que el pedido es válido.
+    let targetDoc: Document = document;
+    if (window.self !== window.top) {
+      try {
+        targetDoc = window.top!.document;
+      } catch {
+        return; // iframe de otro origen: no es nuestro marco, no tocar nada
+      }
+    }
+
+    const el = targetDoc.documentElement as HTMLElement & {
       webkitRequestFullscreen?: () => Promise<void> | void;
     };
-    const doc = document as Document & {
+    const doc = targetDoc as Document & {
       webkitFullscreenElement?: Element | null;
     };
 
@@ -55,7 +69,7 @@ export default function FullscreenManager() {
     if (!request) return; // sin Fullscreen API (iOS Safari): no-op
 
     const isFullscreen = () =>
-      Boolean(document.fullscreenElement ?? doc.webkitFullscreenElement);
+      Boolean(targetDoc.fullscreenElement ?? doc.webkitFullscreenElement);
 
     let armed = false;
 
@@ -95,16 +109,16 @@ export default function FullscreenManager() {
       else arm();
     };
 
-    document.addEventListener("fullscreenchange", onFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+    targetDoc.addEventListener("fullscreenchange", onFullscreenChange);
+    targetDoc.addEventListener("webkitfullscreenchange", onFullscreenChange);
 
     goFullscreen();
     if (!isFullscreen()) arm();
 
     return () => {
       disarm();
-      document.removeEventListener("fullscreenchange", onFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", onFullscreenChange);
+      targetDoc.removeEventListener("fullscreenchange", onFullscreenChange);
+      targetDoc.removeEventListener("webkitfullscreenchange", onFullscreenChange);
     };
   }, [disabled]);
 

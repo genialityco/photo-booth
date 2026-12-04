@@ -22,12 +22,29 @@ import {
   resolveLowBandwidth,
   setLowBandwidthPreference,
 } from "@/app/components/photo-booth/lowBandwidthMode";
+import PortraitFrame, {
+  decideBoothFrame,
+  reportBoothLayout,
+} from "@/app/components/photo-booth/PortraitFrame";
 
-export default function EventBoothPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+type BoothParams = { params: Promise<{ slug: string }> };
+
+/**
+ * En una ventana horizontal (escritorio) el booth se muestra en un marco
+ * vertical 9:16 — ver PortraitFrame. Hasta saber cuál de los dos va, no se
+ * monta nada: si esta página arrancara el booth y luego cediera al iframe, se
+ * habría quedado con el rol de líder de la sesión en vivo.
+ */
+export default function EventBoothPage({ params }: BoothParams) {
+  const [mode, setMode] = useState<"frame" | "direct" | null>(null);
+  useEffect(() => setMode(decideBoothFrame()), []);
+
+  if (mode === null) return <div className="fixed inset-0 bg-black" />;
+  if (mode === "frame") return <PortraitFrame />;
+  return <EventBoothScreen params={params} />;
+}
+
+function EventBoothScreen({ params }: BoothParams) {
   const { slug } = React.use(params);
   const searchParams = useSearchParams();
   const [event, setEvent] = useState<EventProfile | null>(null);
@@ -107,6 +124,13 @@ export default function EventBoothPage({
     event?.id ?? null,
     event?.mirrorScreenEnabled !== false
   );
+
+  // Dentro del marco vertical (PortraitFrame), la pantalla espejo conserva su
+  // diseño a pantalla completa: le pide al marco que se expanda.
+  useEffect(() => {
+    if (liveSession.role === "mirror") reportBoothLayout(true);
+    else if (liveSession.role === "leader") reportBoothLayout(false);
+  }, [liveSession.role]);
 
   // El evento con el modo ahorro de datos ya aplicado. Es el que se pasa
   // hacia abajo (wizard, espejo, salvapantallas, fondo animado) para que todo
