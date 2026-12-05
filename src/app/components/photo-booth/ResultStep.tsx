@@ -14,7 +14,7 @@ import { useFitAspectBox } from "@/app/components/photo-booth/useFitAspectBox";
 import FacetCarousel3D from "@/app/components/photo-booth/FacetCarousel3D";
 import GridAssembleImage, { parseGridLayout } from "@/app/components/photo-booth/GridAssembleImage";
 import GridPiecePicker from "@/app/components/photo-booth/GridPiecePicker";
-import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
+import { buttonsLiftStyle, clampButtonsLift, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
 
 /** Tamaño de la faceta activa del carrusel respecto de la caja disponible. */
 const FACET_CARD_SCALE = 0.78;
@@ -175,6 +175,9 @@ export default function ResultStep({
     if (!showQr) setQrIntent("download");
   }, [showQr]);
   const sharing = qrIntent === "share" && canShare;
+  // Diámetro del botón flotante de compartir: el alto de los botones de la
+  // fila (clamp(40px, 8vh, 60px)) con "Tamaño de los botones" aplicado.
+  const shareFabSize = `calc(clamp(48px, 8vh, 64px) * ${buttonScale})`;
   const openShareQr = () => {
     if (showQr && sharing) {
       onShowQrChange(false);
@@ -406,7 +409,7 @@ export default function ResultStep({
 
   return (
     <div
-      className="w-full h-full flex flex-col items-center justify-center px-1 overflow-hidden"
+      className="relative w-full h-full flex flex-col items-center justify-center px-1 overflow-hidden"
     >
       {/* Sin scroll: la foto encoge (useFitAspectBox) para que foto + botones
           quepan siempre en el alto disponible, incluso con relaciones de
@@ -576,7 +579,8 @@ export default function ResultStep({
           </div>
         </div>
 
-        {/* Botones: nueva foto / descargar / compartir. El padding es el aire para la
+        {/* Botones: nueva foto / descargar (compartir va flotante, abajo a la
+            derecha — ver más abajo). El padding es el aire para la
             sombra de ButtonPrimary: `overflow-x-auto` fuerza overflow-y a
             `auto` y sin él la fila la recortaba (ver PreviewStep). */}
         <div
@@ -611,24 +615,50 @@ export default function ResultStep({
             textScale={buttonTextScale}
             clickEffect={buttonClickEffect}
           />
-          {canShare && (
-            <ButtonPrimary
-              onClick={openShareQr}
-              label="COMPARTIR"
-              imageSrc={buttonImage}
-              colorFrom={event?.splashButtonColorFrom}
-              colorTo={event?.splashButtonColorTo}
-              width="clamp(96px, 30vw, 310px)"
-              height="clamp(40px, 8vh, 60px)"
-              className="flex-1 basis-0 min-w-0"
-              maxWidth={310}
-              scale={buttonScale}
-              textScale={buttonTextScale}
-              clickEffect={buttonClickEffect}
-            />
-          )}
         </div>
       </main>
+
+      {/* COMPARTIR: botón flotante abajo a la derecha, a la altura de la fila
+          de botones (sigue "Subir los botones" y "Tamaño de los botones").
+          Abre el QR de compartir; con ese QR abierto, lo cierra. */}
+      {canShare && (
+        <button
+          type="button"
+          onClick={openShareQr}
+          aria-label={sharing && showQr ? "Cerrar el código QR para compartir" : "Compartir en redes"}
+          aria-pressed={sharing && showQr}
+          className="absolute right-3 sm:right-5 z-30 flex flex-col items-center gap-1 active:scale-95 transition-transform"
+          style={{ bottom: `calc(${clampButtonsLift(buttonsLiftPct ?? event?.buttonsLiftPct)}dvh + 1.25rem)` }}
+        >
+          <span
+            className="flex items-center justify-center rounded-full text-white shadow-[0_8px_20px_-4px_rgba(0,0,0,0.55)] ring-2 ring-white/70"
+            style={{
+              width: shareFabSize,
+              height: shareFabSize,
+              background: `linear-gradient(180deg, ${event?.splashButtonColorFrom || "#F2143C"}, ${event?.splashButtonColorTo || "#C40024"})`,
+            }}
+          >
+            {sharing && showQr ? (
+              <svg viewBox="0 0 24 24" width="45%" height="45%" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" aria-hidden>
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="50%" height="50%" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
+              </svg>
+            )}
+          </span>
+          <span
+            className="font-bold uppercase tracking-wide text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.8)]"
+            style={{ fontSize: `${0.75 * buttonScale * buttonTextScale}rem` }}
+          >
+            Compartir
+          </span>
+        </button>
+      )}
     </div>
   );
 }
