@@ -14,7 +14,7 @@ import { useFitAspectBox } from "@/app/components/photo-booth/useFitAspectBox";
 import FacetCarousel3D from "@/app/components/photo-booth/FacetCarousel3D";
 import GridAssembleImage, { parseGridLayout } from "@/app/components/photo-booth/GridAssembleImage";
 import GridPiecePicker from "@/app/components/photo-booth/GridPiecePicker";
-import ShareFab, { useShareQr } from "@/app/components/photo-booth/ShareFab";
+import { useShareAction } from "@/app/components/photo-booth/shareResult";
 import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
 
 /** Tamaño de la faceta activa del carrusel respecto de la caja disponible. */
@@ -165,11 +165,49 @@ export default function ResultStep({
   // El mate (degradado + sombra) lo pone la tarjeta del carrusel en facetas.
   const showMat = !hideOriginal && !facetsMode;
 
-  // QR de descargar o de compartir (botón flotante COMPARTIR, ver
-  // ShareFab). Lo que se comparte es lo mismo que se descarga: la faceta al
-  // frente o el panel agrandado.
+  // Botón COMPARTIR (ver shareResult.ts): hoja de compartir de la tablet con
+  // la misma foto que baja DESCARGAR — la faceta al frente o el panel
+  // agrandado, con marco y branding. `sharing` = respaldo sin soporte: el QR
+  // de compartir.
   const canShare = (shareEnabled ?? event?.shareEnabled) !== false && !videoUrl;
-  const { sharing, shareOpen, toggleShare } = useShareQr(showQr, onShowQrChange, canShare);
+
+  // === Imagen final (con marco y branding) de lo que está al frente ===
+  // La usan DESCARGAR y COMPARTIR.
+  const activeImageName = singleIndex >= 0 ? `foto-ia-${taskId}-${singleIndex + 1}.png` : `foto-ia-${taskId}.png`;
+  const buildActiveImage = async (): Promise<Blob> => {
+    // Un panel de la cuadrícula tiene la proporción de su celda (W/cols ×
+    // H/rows), no la de la foto completa: con el mismo ancho, el alto es
+    // H·cols/rows (en 2x2, igual). Así el "cover" no le recorta nada.
+    const isPiece = piece >= 0;
+    const canvas = await composeFramedCanvas({
+      aiUrl: activeUrl,
+      frameSrc,
+      enableFrame: enableFrame && !gridPieceFrameSrc,
+      cellFrame: gridPieceFrameSrc
+        ? { src: gridPieceFrameSrc, cols: isPiece ? 1 : gridCols, rows: isPiece ? 1 : gridRows }
+        : null,
+      brandingLogoSrc,
+      brandingFooterText,
+      width: pixelDims.width,
+      height: isPiece ? Math.round((pixelDims.height * gridCols) / gridRows) : pixelDims.height,
+    });
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("No se pudo generar la imagen final");
+    return blob;
+  };
+
+  const { share: handleShare, busy: shareBusy, sharing } = useShareAction({
+    enabled: canShare,
+    // Todo lo que cambia la imagen final: si cambia, se vuelve a preparar.
+    fileKey: activeUrl
+      ? [activeUrl, piece, enableFrame, frameSrc, gridPieceFrameSrc, brandingLogoSrc, brandingFooterText, pixelDims.width, pixelDims.height].join("|")
+      : null,
+    buildFile: async () => new File([await buildActiveImage()], activeImageName, { type: "image/png" }),
+    shareText: event?.shareText,
+    showQr,
+    onShowQrChange,
+  });
+
 
   const surveyAI = useMemo(() => {
     const url = new URL(`${origin}/survey`);
@@ -353,34 +391,13 @@ export default function ResultStep({
       return;
     }
     try {
-      // Un panel de la cuadrícula tiene la proporción de su celda (W/cols ×
-      // H/rows), no la de la foto completa: con el mismo ancho, el alto es
-      // H·cols/rows (en 2x2, igual). Así el "cover" no le recorta nada.
-      const isPiece = piece >= 0;
-      const canvas = await composeFramedCanvas({
-        aiUrl: activeUrl,
-        frameSrc,
-        enableFrame: enableFrame && !gridPieceFrameSrc,
-        cellFrame: gridPieceFrameSrc
-          ? { src: gridPieceFrameSrc, cols: isPiece ? 1 : gridCols, rows: isPiece ? 1 : gridRows }
-          : null,
-        brandingLogoSrc,
-        brandingFooterText,
-        width: pixelDims.width,
-        height: isPiece ? Math.round((pixelDims.height * gridCols) / gridRows) : pixelDims.height,
-      });
-
-      // Exportar como blob
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/png"),
-      );
-      if (!blob) throw new Error("No se pudo generar la imagen final");
+      const blob = await buildActiveImage();
 
       // Descargar
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = singleIndex >= 0 ? `foto-ia-${taskId}-${singleIndex + 1}.png` : `foto-ia-${taskId}.png`;
+      a.download = activeImageName;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -563,8 +580,7 @@ export default function ResultStep({
           </div>
         </div>
 
-        {/* Botones: nueva foto / descargar (compartir va flotante, abajo a la
-            derecha — ver más abajo). El padding es el aire para la
+        {/* Botones: nueva foto / descargar / compartir. El padding es el aire para la
             sombra de ButtonPrimary: `overflow-x-auto` fuerza overflow-y a
             `auto` y sin él la fila la recortaba (ver PreviewStep). */}
         <div
@@ -599,21 +615,26 @@ export default function ResultStep({
             textScale={buttonTextScale}
             clickEffect={buttonClickEffect}
           />
+          {canShare && (
+            <ButtonPrimary
+              onClick={handleShare}
+              label="COMPARTIR"
+              disabled={shareBusy}
+              imageSrc={buttonImage}
+              colorFrom={event?.splashButtonColorFrom}
+              colorTo={event?.splashButtonColorTo}
+              width="clamp(96px, 30vw, 310px)"
+              height="clamp(40px, 8vh, 60px)"
+              className="flex-1 basis-0 min-w-0"
+              maxWidth={310}
+              scale={buttonScale}
+              textScale={buttonTextScale}
+              clickEffect={buttonClickEffect}
+            />
+          )}
         </div>
       </main>
 
-      {/* COMPARTIR: flotante abajo a la derecha (ver ShareFab). */}
-      {canShare && (
-        <ShareFab
-          open={shareOpen}
-          onClick={toggleShare}
-          liftPct={buttonsLiftPct ?? event?.buttonsLiftPct}
-          scale={buttonScale}
-          textScale={buttonTextScale}
-          colorFrom={event?.splashButtonColorFrom}
-          colorTo={event?.splashButtonColorTo}
-        />
-      )}
     </div>
   );
 }

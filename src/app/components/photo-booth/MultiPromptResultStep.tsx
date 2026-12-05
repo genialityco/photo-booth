@@ -23,7 +23,7 @@ import {
 import GridAssembleImage, { parseGridLayout } from "@/app/components/photo-booth/GridAssembleImage";
 import GridPiecePicker from "@/app/components/photo-booth/GridPiecePicker";
 import { composeCellFramedBlob } from "@/app/components/photo-booth/composeFramedImage";
-import ShareFab, { useShareQr } from "@/app/components/photo-booth/ShareFab";
+import { useShareAction } from "@/app/components/photo-booth/shareResult";
 import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
 
 /** En pantalla las fotos van siempre separadas (aunque el collage descargable
@@ -143,12 +143,38 @@ export default function MultiPromptResultStep({
   // panel agrandado; en la descarga, en cada panel suelto.
   const gridPieceFrameSrc = splitGrid ? event?.gridPieceFrameImage || null : null;
 
-  // Botón flotante COMPARTIR (ver ShareFab): solo en la tablet (con
-  // botones), no en la pantalla espejo. Abre el mismo QR con `share=1`.
-  const canShare = !!onAgain && event?.shareEnabled !== false;
-  const { sharing, shareOpen, toggleShare } = useShareQr(showQr, onShowQrChange, canShare);
-
   const downloadUrl = piece >= 0 ? pieces![piece] : compositeUrl || urls[0];
+  // Lo mismo que baja DESCARGAR, como archivo: el collage (o la foto
+  // agrandada, con su marco por foto si lo hay).
+  const framedPiece = piece >= 0 && !!gridPieceFrameSrc;
+  const fileName = downloadName(taskId, !!compositeUrl, piece >= 0 ? piece : undefined, framedPiece);
+  const buildDownloadFile = async (): Promise<File> => {
+    if (framedPiece) {
+      const blob = await composeCellFramedBlob(downloadUrl, gridPieceFrameSrc!);
+      return new File([blob], fileName, { type: "image/png" });
+    }
+    // Proxy propio: Storage no deja leer el blob desde otro dominio.
+    const res = await fetch(
+      `/api/storage/download?url=${encodeURIComponent(downloadUrl)}&filename=${encodeURIComponent(fileName)}`
+    );
+    if (!res.ok) throw new Error(`download ${res.status}`);
+    const blob = await res.blob();
+    return new File([blob], fileName, { type: blob.type || "image/jpeg" });
+  };
+
+  // Botón COMPARTIR (ver shareResult.ts): solo en la tablet (con botones),
+  // no en la pantalla espejo. Hoja de compartir del dispositivo; sin
+  // soporte, el QR con `share=1` (`sharing`).
+  const canShare = !!onAgain && event?.shareEnabled !== false;
+  const { share: handleShare, busy: shareBusy, sharing } = useShareAction({
+    enabled: canShare,
+    fileKey: downloadUrl ? `${downloadUrl}|${piece}|${gridPieceFrameSrc ?? ""}` : null,
+    buildFile: buildDownloadFile,
+    shareText: event?.shareText,
+    showQr,
+    onShowQrChange,
+  });
+
   const surveyUrl = useMemo(
     () =>
       buildMultiPromptSurveyUrl({
@@ -176,8 +202,7 @@ export default function MultiPromptResultStep({
   }, []);
 
   const handleDownload = async () => {
-    const framedPiece = piece >= 0 && !!gridPieceFrameSrc;
-    const name = downloadName(taskId, !!compositeUrl, piece >= 0 ? piece : undefined, framedPiece);
+    const name = fileName;
     if (framedPiece) {
       // Panel suelto con su marco, compuesto acá (PNG).
       try {
@@ -209,7 +234,7 @@ export default function MultiPromptResultStep({
   const sealSize = large ? 132 : 84;
 
   return (
-    <div className="relative w-full h-full flex flex-col items-center px-3 sm:px-4 py-2 sm:py-4 gap-2 sm:gap-3 overflow-hidden">
+    <div className="w-full h-full flex flex-col items-center px-3 sm:px-4 py-2 sm:py-4 gap-2 sm:gap-3 overflow-hidden">
       {/* Fotos: la caja más grande con la forma de la distribución que cabe. */}
       <div
         ref={containerRef}
@@ -347,24 +372,24 @@ export default function MultiPromptResultStep({
               textScale={buttonsTextScaleFactor(event?.buttonsTextScalePct)}
               clickEffect={buttonClickEffect}
             />
+            {canShare && (
+              <ButtonPrimary
+                onClick={handleShare}
+                label="COMPARTIR"
+                disabled={shareBusy}
+                imageSrc={buttonImage}
+                colorFrom={event?.splashButtonColorFrom}
+                colorTo={event?.splashButtonColorTo}
+                width="clamp(96px, 30vw, 260px)"
+                height="clamp(36px, 6vh, 52px)"
+                scale={buttonsScaleFactor(event?.buttonsScalePct)}
+                textScale={buttonsTextScaleFactor(event?.buttonsTextScalePct)}
+                clickEffect={buttonClickEffect}
+              />
+            )}
           </div>
         )}
       </div>
-
-      {/* COMPARTIR: flotante abajo a la derecha (ver ShareFab). Aparece junto
-          con la fila del QR (con la cuadrícula, cuando ya quedó armada). */}
-      {canShare && (
-        <ShareFab
-          open={shareOpen}
-          onClick={toggleShare}
-          liftPct={event?.buttonsLiftPct}
-          scale={buttonsScaleFactor(event?.buttonsScalePct)}
-          textScale={buttonsTextScaleFactor(event?.buttonsTextScalePct)}
-          colorFrom={event?.splashButtonColorFrom}
-          colorTo={event?.splashButtonColorTo}
-          hidden={!!splitGrid && !splitAssembled}
-        />
-      )}
     </div>
   );
 }

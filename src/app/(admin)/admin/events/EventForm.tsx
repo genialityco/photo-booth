@@ -1102,7 +1102,7 @@ export default function EventForm({
           <ToggleField
             id="shareEnabled"
             label="Botón &quot;Compartir&quot; en el resultado"
-            description="Agrega un botón flotante COMPARTIR abajo a la derecha de la pantalla de resultado de la tablet (foto simple, facetas y multi-prompt). Muestra un QR: al escanearlo, el celular del asistente abre su menú de compartir con la foto lista para Instagram, WhatsApp, TikTok, etc. No aplica a resultados en video."
+            description="Agrega un botón COMPARTIR junto a NUEVA FOTO y DESCARGAR en la pantalla de resultado de la tablet (foto simple, facetas y multi-prompt). Abre el menú de compartir de la propia tablet con la foto lista (Instagram, WhatsApp, Quick Share/AirDrop, etc., con las cuentas que tenga la tablet). Si la tablet no puede compartir, muestra un QR para compartir desde el celular. No aplica a resultados en video."
             checked={formData.shareEnabled !== false}
             onChange={(checked) => setField("shareEnabled", checked)}
           />
@@ -1121,7 +1121,7 @@ export default function EventForm({
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg"
               />
               <p className="text-xs text-gray-500 mt-1">
-                Se copia al portapapeles del celular al compartir, para pegarlo en la publicación
+                Se copia al portapapeles al compartir, para pegarlo en la publicación
                 (Instagram y otras apps no reciben el texto junto con la foto).
               </p>
             </div>

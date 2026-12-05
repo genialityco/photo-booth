@@ -133,15 +133,16 @@ export type EventProfile = {
    * alto de la pantalla (-30 a 30; positivo sube, negativo baja; sin valor =
    * 0). Ver `resultImageOffsetStyle` en components/photo-booth/buttonsLift.ts. */
   resultImageOffsetPct?: number;
-  /** Botón "COMPARTIR" en la pantalla de resultado (foto simple y facetas):
-   * muestra un QR a /survey con `share=1`, donde el CELULAR del asistente
-   * abre su hoja de compartir con la foto ya adjunta (Instagram, WhatsApp,
-   * TikTok...). Se comparte desde el celular porque en la tablet del kiosco
-   * no están las cuentas del asistente. Sin el campo = true. */
+  /** Botón "COMPARTIR" en la fila de botones del resultado de la tablet
+   * (foto simple, facetas y multi-prompt): abre la hoja de compartir de la
+   * PROPIA tablet con la foto ya adjunta (ver
+   * components/photo-booth/shareResult.ts). Si el dispositivo no puede
+   * compartir archivos, cae a un QR a /survey con `share=1` para compartir
+   * desde el celular. Sin el campo = true. */
   shareEnabled?: boolean;
-  /** Texto sugerido para la publicación (ej. hashtags del evento). /survey lo
-   * copia al portapapeles al compartir: Instagram y otras apps ignoran el
-   * texto que llega junto con una foto, así que se pega a mano. */
+  /** Texto sugerido para la publicación (ej. hashtags del evento). Se copia
+   * al portapapeles al compartir (tablet y /survey): Instagram y otras apps
+   * ignoran el texto que llega junto con una foto, así que se pega a mano. */
   shareText?: string;
   frameImage?: string;
   /** Marco propio de CADA foto de una imagen en cuadrícula (efecto
