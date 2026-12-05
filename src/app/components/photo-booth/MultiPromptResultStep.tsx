@@ -23,6 +23,7 @@ import {
 import GridAssembleImage, { parseGridLayout } from "@/app/components/photo-booth/GridAssembleImage";
 import GridPiecePicker from "@/app/components/photo-booth/GridPiecePicker";
 import { composeCellFramedBlob } from "@/app/components/photo-booth/composeFramedImage";
+import ShareFab, { useShareQr } from "@/app/components/photo-booth/ShareFab";
 import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
 
 /** En pantalla las fotos van siempre separadas (aunque el collage descargable
@@ -48,6 +49,8 @@ export function buildMultiPromptSurveyUrl(opts: {
    * panel suelto. Sin `grid`, a propósito: el collage completo no tiene
    * las celdas alineadas con la imagen (margen, fondo y marco del collage). */
   cellFrameUrl?: string | null;
+  /** QR del botón COMPARTIR: /survey abre con "Compartir" como acción principal. */
+  share?: boolean;
 }): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const url = new URL(`${origin}/survey`);
@@ -62,6 +65,7 @@ export function buildMultiPromptSurveyUrl(opts: {
   if (opts.eventId) url.searchParams.set("eventId", opts.eventId);
   // Liga la respuesta de la encuesta opcional de /survey a esta foto.
   if (opts.taskId) url.searchParams.set("taskId", opts.taskId);
+  if (opts.share) url.searchParams.set("share", "1");
   return url.toString();
 }
 
@@ -139,6 +143,11 @@ export default function MultiPromptResultStep({
   // panel agrandado; en la descarga, en cada panel suelto.
   const gridPieceFrameSrc = splitGrid ? event?.gridPieceFrameImage || null : null;
 
+  // Botón flotante COMPARTIR (ver ShareFab): solo en la tablet (con
+  // botones), no en la pantalla espejo. Abre el mismo QR con `share=1`.
+  const canShare = !!onAgain && event?.shareEnabled !== false;
+  const { sharing, shareOpen, toggleShare } = useShareQr(showQr, onShowQrChange, canShare);
+
   const downloadUrl = piece >= 0 ? pieces![piece] : compositeUrl || urls[0];
   const surveyUrl = useMemo(
     () =>
@@ -149,8 +158,9 @@ export default function MultiPromptResultStep({
         eventId: event?.id,
         piece: piece >= 0 ? piece : undefined,
         cellFrameUrl: gridPieceFrameSrc,
+        share: sharing,
       }),
-    [taskId, downloadUrl, compositeUrl, event?.id, piece, gridPieceFrameSrc]
+    [taskId, downloadUrl, compositeUrl, event?.id, piece, gridPieceFrameSrc, sharing]
   );
 
   const [qrSize, setQrSize] = useState(320);
@@ -199,7 +209,7 @@ export default function MultiPromptResultStep({
   const sealSize = large ? 132 : 84;
 
   return (
-    <div className="w-full h-full flex flex-col items-center px-3 sm:px-4 py-2 sm:py-4 gap-2 sm:gap-3 overflow-hidden">
+    <div className="relative w-full h-full flex flex-col items-center px-3 sm:px-4 py-2 sm:py-4 gap-2 sm:gap-3 overflow-hidden">
       {/* Fotos: la caja más grande con la forma de la distribución que cabe. */}
       <div
         ref={containerRef}
@@ -275,7 +285,11 @@ export default function MultiPromptResultStep({
             className="max-w-[90%] text-center font-semibold leading-tight text-black/80"
             style={{ fontSize: large ? "clamp(1rem, 2.2vw, 1.6rem)" : undefined }}
           >
-            {piece >= 0
+            {sharing
+              ? piece >= 0
+                ? `Escanea para compartir la foto ${piece + 1} en tus redes`
+                : "Escanea para compartir tus fotos en tus redes"
+              : piece >= 0
               ? `Escanea para descargar la foto ${piece + 1} en tu celular`
               : "Escanea para descargar tus fotos en tu celular"}
           </span>
@@ -336,6 +350,21 @@ export default function MultiPromptResultStep({
           </div>
         )}
       </div>
+
+      {/* COMPARTIR: flotante abajo a la derecha (ver ShareFab). Aparece junto
+          con la fila del QR (con la cuadrícula, cuando ya quedó armada). */}
+      {canShare && (
+        <ShareFab
+          open={shareOpen}
+          onClick={toggleShare}
+          liftPct={event?.buttonsLiftPct}
+          scale={buttonsScaleFactor(event?.buttonsScalePct)}
+          textScale={buttonsTextScaleFactor(event?.buttonsTextScalePct)}
+          colorFrom={event?.splashButtonColorFrom}
+          colorTo={event?.splashButtonColorTo}
+          hidden={!!splitGrid && !splitAssembled}
+        />
+      )}
     </div>
   );
 }

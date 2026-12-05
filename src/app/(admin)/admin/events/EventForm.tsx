@@ -1102,7 +1102,7 @@ export default function EventForm({
           <ToggleField
             id="shareEnabled"
             label="Botón &quot;Compartir&quot; en el resultado"
-            description="Agrega un botón flotante COMPARTIR abajo a la derecha de la pantalla de resultado de la tablet (foto simple y facetas). Muestra un QR: al escanearlo, el celular del asistente abre su menú de compartir con la foto lista para Instagram, WhatsApp, TikTok, etc. No aplica a resultados en video."
+            description="Agrega un botón flotante COMPARTIR abajo a la derecha de la pantalla de resultado de la tablet (foto simple, facetas y multi-prompt). Muestra un QR: al escanearlo, el celular del asistente abre su menú de compartir con la foto lista para Instagram, WhatsApp, TikTok, etc. No aplica a resultados en video."
             checked={formData.shareEnabled !== false}
             onChange={(checked) => setField("shareEnabled", checked)}
           />

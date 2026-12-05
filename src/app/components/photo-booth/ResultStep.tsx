@@ -14,7 +14,8 @@ import { useFitAspectBox } from "@/app/components/photo-booth/useFitAspectBox";
 import FacetCarousel3D from "@/app/components/photo-booth/FacetCarousel3D";
 import GridAssembleImage, { parseGridLayout } from "@/app/components/photo-booth/GridAssembleImage";
 import GridPiecePicker from "@/app/components/photo-booth/GridPiecePicker";
-import { buttonsLiftStyle, clampButtonsLift, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
+import ShareFab, { useShareQr } from "@/app/components/photo-booth/ShareFab";
+import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
 
 /** Tamaño de la faceta activa del carrusel respecto de la caja disponible. */
 const FACET_CARD_SCALE = 0.78;
@@ -164,28 +165,11 @@ export default function ResultStep({
   // El mate (degradado + sombra) lo pone la tarjeta del carrusel en facetas.
   const showMat = !hideOriginal && !facetsMode;
 
-  // Para qué es el QR ampliado: descargar (el sello de siempre) o compartir
-  // (botón COMPARTIR). Compartir se hace desde el celular — en la tablet no
-  // están las cuentas del asistente —, así que es el mismo QR a /survey con
-  // `share=1`. Al cerrarlo vuelve a ser el de descarga. Lo que se comparte es
-  // lo mismo que se descarga: la faceta al frente o el panel agrandado.
+  // QR de descargar o de compartir (botón flotante COMPARTIR, ver
+  // ShareFab). Lo que se comparte es lo mismo que se descarga: la faceta al
+  // frente o el panel agrandado.
   const canShare = (shareEnabled ?? event?.shareEnabled) !== false && !videoUrl;
-  const [qrIntent, setQrIntent] = useState<"download" | "share">("download");
-  useEffect(() => {
-    if (!showQr) setQrIntent("download");
-  }, [showQr]);
-  const sharing = qrIntent === "share" && canShare;
-  // Diámetro del botón flotante de compartir: el alto de los botones de la
-  // fila (clamp(40px, 8vh, 60px)) con "Tamaño de los botones" aplicado.
-  const shareFabSize = `calc(clamp(48px, 8vh, 64px) * ${buttonScale})`;
-  const openShareQr = () => {
-    if (showQr && sharing) {
-      onShowQrChange(false);
-      return;
-    }
-    setQrIntent("share");
-    onShowQrChange(true);
-  };
+  const { sharing, shareOpen, toggleShare } = useShareQr(showQr, onShowQrChange, canShare);
 
   const surveyAI = useMemo(() => {
     const url = new URL(`${origin}/survey`);
@@ -618,46 +602,17 @@ export default function ResultStep({
         </div>
       </main>
 
-      {/* COMPARTIR: botón flotante abajo a la derecha, a la altura de la fila
-          de botones (sigue "Subir los botones" y "Tamaño de los botones").
-          Abre el QR de compartir; con ese QR abierto, lo cierra. */}
+      {/* COMPARTIR: flotante abajo a la derecha (ver ShareFab). */}
       {canShare && (
-        <button
-          type="button"
-          onClick={openShareQr}
-          aria-label={sharing && showQr ? "Cerrar el código QR para compartir" : "Compartir en redes"}
-          aria-pressed={sharing && showQr}
-          className="absolute right-3 sm:right-5 z-30 flex flex-col items-center gap-1 active:scale-95 transition-transform"
-          style={{ bottom: `calc(${clampButtonsLift(buttonsLiftPct ?? event?.buttonsLiftPct)}dvh + 1.25rem)` }}
-        >
-          <span
-            className="flex items-center justify-center rounded-full text-white shadow-[0_8px_20px_-4px_rgba(0,0,0,0.55)] ring-2 ring-white/70"
-            style={{
-              width: shareFabSize,
-              height: shareFabSize,
-              background: `linear-gradient(180deg, ${event?.splashButtonColorFrom || "#F2143C"}, ${event?.splashButtonColorTo || "#C40024"})`,
-            }}
-          >
-            {sharing && showQr ? (
-              <svg viewBox="0 0 24 24" width="45%" height="45%" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" aria-hidden>
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" width="50%" height="50%" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <circle cx="18" cy="5" r="3" />
-                <circle cx="6" cy="12" r="3" />
-                <circle cx="18" cy="19" r="3" />
-                <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
-              </svg>
-            )}
-          </span>
-          <span
-            className="font-bold uppercase tracking-wide text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.8)]"
-            style={{ fontSize: `${0.75 * buttonScale * buttonTextScale}rem` }}
-          >
-            Compartir
-          </span>
-        </button>
+        <ShareFab
+          open={shareOpen}
+          onClick={toggleShare}
+          liftPct={buttonsLiftPct ?? event?.buttonsLiftPct}
+          scale={buttonScale}
+          textScale={buttonTextScale}
+          colorFrom={event?.splashButtonColorFrom}
+          colorTo={event?.splashButtonColorTo}
+        />
       )}
     </div>
   );
