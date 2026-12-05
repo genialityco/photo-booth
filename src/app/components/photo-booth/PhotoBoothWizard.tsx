@@ -1461,6 +1461,7 @@ export default function PhotoBoothWizard({
                   buttonsTextScalePct={eventData?.buttonsTextScalePct}
                   resultImageOffsetPct={eventData?.resultImageOffsetPct}
                   pieceUrls={splitUrls}
+                  shareEnabled={eventData?.shareEnabled}
                 />
               </motion.div>
             )}

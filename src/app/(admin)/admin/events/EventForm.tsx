@@ -548,6 +548,8 @@ export default function EventForm({
     buttonsScalePct: event?.buttonsScalePct,
     buttonsTextScalePct: event?.buttonsTextScalePct,
     resultImageOffsetPct: event?.resultImageOffsetPct,
+    shareEnabled: event?.shareEnabled !== false,
+    shareText: event?.shareText || "",
     frameImage: event?.frameImage || "",
     gridPieceFrameImage: event?.gridPieceFrameImage || "",
     buttonImage: event?.buttonImage || "",
@@ -1096,6 +1098,34 @@ export default function EventForm({
             value={formData.resultImageOffsetPct}
             onChange={(value) => setField("resultImageOffsetPct", value)}
           />
+
+          <ToggleField
+            id="shareEnabled"
+            label="Botón &quot;Compartir&quot; en el resultado"
+            description="Agrega un botón COMPARTIR junto a DESCARGAR (foto simple y facetas). Muestra un QR: al escanearlo, el celular del asistente abre su menú de compartir con la foto lista para Instagram, WhatsApp, TikTok, etc. No aplica a resultados en video."
+            checked={formData.shareEnabled !== false}
+            onChange={(checked) => setField("shareEnabled", checked)}
+          />
+
+          {formData.shareEnabled !== false && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Texto sugerido al compartir (opcional)
+              </label>
+              <textarea
+                name="shareText"
+                value={formData.shareText || ""}
+                onChange={handleChange}
+                rows={2}
+                placeholder={"¡Mi foto en el evento! #MiMarca #Evento2026"}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Se copia al portapapeles del celular al compartir, para pegarlo en la publicación
+                (Instagram y otras apps no reciben el texto junto con la foto).
+              </p>
+            </div>
+          )}
 
           <ImageUploadField
             label="Logo de Auspiciante (foto resultante)"

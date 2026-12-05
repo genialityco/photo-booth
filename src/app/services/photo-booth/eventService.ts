@@ -133,6 +133,16 @@ export type EventProfile = {
    * alto de la pantalla (-30 a 30; positivo sube, negativo baja; sin valor =
    * 0). Ver `resultImageOffsetStyle` en components/photo-booth/buttonsLift.ts. */
   resultImageOffsetPct?: number;
+  /** Botón "COMPARTIR" en la pantalla de resultado (foto simple y facetas):
+   * muestra un QR a /survey con `share=1`, donde el CELULAR del asistente
+   * abre su hoja de compartir con la foto ya adjunta (Instagram, WhatsApp,
+   * TikTok...). Se comparte desde el celular porque en la tablet del kiosco
+   * no están las cuentas del asistente. Sin el campo = true. */
+  shareEnabled?: boolean;
+  /** Texto sugerido para la publicación (ej. hashtags del evento). /survey lo
+   * copia al portapapeles al compartir: Instagram y otras apps ignoran el
+   * texto que llega junto con una foto, así que se pega a mano. */
+  shareText?: string;
   frameImage?: string;
   /** Marco propio de CADA foto de una imagen en cuadrícula (efecto
    * "cuadrícula desde el centro" y foto dividida del multi-prompt): se dibuja
@@ -967,6 +977,8 @@ export async function createEventProfile(
     if (data.resultImageOffsetPct !== undefined) {
       docData.resultImageOffsetPct = data.resultImageOffsetPct;
     }
+    if (data.shareEnabled !== undefined) docData.shareEnabled = data.shareEnabled;
+    if (data.shareText !== undefined) docData.shareText = data.shareText;
     const docRef = await addDoc(collection(db, COLLECTION), docData);
     return docRef.id;
   } catch (error) {
@@ -1151,6 +1163,8 @@ export async function updateEventProfile(
     if (data.buttonsScalePct !== undefined) docData.buttonsScalePct = data.buttonsScalePct;
     if (data.buttonsTextScalePct !== undefined) docData.buttonsTextScalePct = data.buttonsTextScalePct;
     if (data.resultImageOffsetPct !== undefined) docData.resultImageOffsetPct = data.resultImageOffsetPct;
+    if (data.shareEnabled !== undefined) docData.shareEnabled = data.shareEnabled;
+    if (data.shareText !== undefined) docData.shareText = data.shareText;
     if (data.mirrorScreenEnabled !== undefined) docData.mirrorScreenEnabled = data.mirrorScreenEnabled;
     if (data.screenSaverInactivityTimeoutSec !== undefined) docData.screenSaverInactivityTimeoutSec = data.screenSaverInactivityTimeoutSec;
     if (data.screenSaverSlideDurationSec !== undefined) docData.screenSaverSlideDurationSec = data.screenSaverSlideDurationSec;

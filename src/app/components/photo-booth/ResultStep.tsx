@@ -58,6 +58,9 @@ type Props = {
    * "cuadrícula desde el centro": ya armada, tocar un panel lo agranda y el
    * QR/descarga pasan a ser solo ese (ver GridPiecePicker). */
   pieceUrls?: string[] | null;
+  /** `event.shareEnabled` — botón COMPARTIR (sin valor = true). Prop
+   * explícita por el mismo motivo que `resultImageEffect`. */
+  shareEnabled?: boolean;
 };
 
 export default function ResultStep({
@@ -79,6 +82,7 @@ export default function ResultStep({
   buttonsTextScalePct,
   resultImageOffsetPct,
   pieceUrls,
+  shareEnabled,
 }: Props) {
   const facetsMode = (facetUrls?.length ?? 0) > 1;
   // En facetas, todo lo que antes usaba `aiUrl` (QR, descarga) pasa a usar
@@ -160,6 +164,26 @@ export default function ResultStep({
   // El mate (degradado + sombra) lo pone la tarjeta del carrusel en facetas.
   const showMat = !hideOriginal && !facetsMode;
 
+  // Para qué es el QR ampliado: descargar (el sello de siempre) o compartir
+  // (botón COMPARTIR). Compartir se hace desde el celular — en la tablet no
+  // están las cuentas del asistente —, así que es el mismo QR a /survey con
+  // `share=1`. Al cerrarlo vuelve a ser el de descarga. Lo que se comparte es
+  // lo mismo que se descarga: la faceta al frente o el panel agrandado.
+  const canShare = (shareEnabled ?? event?.shareEnabled) !== false && !videoUrl;
+  const [qrIntent, setQrIntent] = useState<"download" | "share">("download");
+  useEffect(() => {
+    if (!showQr) setQrIntent("download");
+  }, [showQr]);
+  const sharing = qrIntent === "share" && canShare;
+  const openShareQr = () => {
+    if (showQr && sharing) {
+      onShowQrChange(false);
+      return;
+    }
+    setQrIntent("share");
+    onShowQrChange(true);
+  };
+
   const surveyAI = useMemo(() => {
     const url = new URL(`${origin}/survey`);
     
@@ -201,9 +225,11 @@ export default function ResultStep({
     }
     // Liga la respuesta de la encuesta opcional de /survey a esta foto.
     if (taskId) url.searchParams.set("taskId", taskId);
+    // QR de COMPARTIR: /survey abre directo con la hoja de compartir.
+    if (sharing) url.searchParams.set("share", "1");
 
     return url.toString();
-  }, [origin, activeUrl, videoUrl, taskId, enableFrame, frameSrc, event?.id, singleIndex, piece, gridPieceFrameSrc, gridCols, gridRows]);
+  }, [origin, activeUrl, videoUrl, taskId, enableFrame, frameSrc, event?.id, singleIndex, piece, gridPieceFrameSrc, gridCols, gridRows, sharing]);
 
   // === Componer imagen con marco (para preview en pantalla) ===
   const [framedImageUrl, setFramedImageUrl] = useState<string>("");
@@ -533,7 +559,11 @@ export default function ResultStep({
                       size={showQr ? expandedQrSize : Math.max(64, Math.min(150, (cardDims?.width ?? 240) * 0.3))}
                       label={
                         showQr
-                          ? piece >= 0
+                          ? sharing
+                            ? piece >= 0
+                              ? `Escanea para compartir la foto ${piece + 1} en tus redes`
+                              : "Escanea para compartir tu foto en tus redes"
+                            : piece >= 0
                             ? `Escanea para descargar la foto ${piece + 1} en tu celular`
                             : "Escanea para descargar tu foto en tu celular"
                           : undefined
@@ -546,7 +576,7 @@ export default function ResultStep({
           </div>
         </div>
 
-        {/* Botones: nueva foto / descargar. El padding es el aire para la
+        {/* Botones: nueva foto / descargar / compartir. El padding es el aire para la
             sombra de ButtonPrimary: `overflow-x-auto` fuerza overflow-y a
             `auto` y sin él la fila la recortaba (ver PreviewStep). */}
         <div
@@ -581,6 +611,22 @@ export default function ResultStep({
             textScale={buttonTextScale}
             clickEffect={buttonClickEffect}
           />
+          {canShare && (
+            <ButtonPrimary
+              onClick={openShareQr}
+              label="COMPARTIR"
+              imageSrc={buttonImage}
+              colorFrom={event?.splashButtonColorFrom}
+              colorTo={event?.splashButtonColorTo}
+              width="clamp(96px, 30vw, 310px)"
+              height="clamp(40px, 8vh, 60px)"
+              className="flex-1 basis-0 min-w-0"
+              maxWidth={310}
+              scale={buttonScale}
+              textScale={buttonTextScale}
+              clickEffect={buttonClickEffect}
+            />
+          )}
         </div>
       </main>
     </div>

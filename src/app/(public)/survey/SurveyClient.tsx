@@ -55,6 +55,12 @@ function downloadEach(files: File[]) {
   });
 }
 
+/** Botón Compartir: principal (QR de COMPARTIR) o secundario (QR de descarga). */
+const SHARE_PRIMARY_CLASS =
+  "px-4 py-2 rounded-xl font-semibold shadow transition bg-gradient-to-r from-fuchsia-500 to-amber-400 text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed";
+const SHARE_SECONDARY_CLASS =
+  "px-4 py-2 rounded-xl font-semibold transition border border-white/40 bg-white/10 text-white hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed";
+
 type QRResponse =
   | { ok: true; dataUrl: string; kind: "raw" | "framed" }
   | { error: string };
@@ -70,6 +76,11 @@ export default function SurveyClient() {
   /** El collage del flujo multi-prompt ya trae su propio marco: nunca se le
    * aplica el marco de foto suelta (ni el cacheado del kiosco). */
   const noFrame = sp.get("noFrame") === "1";
+  /** QR del botón COMPARTIR de la tablet (ResultStep): la página abre con
+   * "Compartir" como acción principal. Sin él, compartir sigue disponible
+   * como acción secundaria (ej. el QR de la pantalla espejo, que es el de
+   * descarga). */
+  const shareMode = sp.get("share") === "1";
   /** Marco de cada foto de una cuadrícula (`event.gridPieceFrameImage`), lo
    * ponen ResultStep/BoothMirror/MultiPromptResultStep. Va sobre cada panel
    * suelto y, si viene `grid` ("2x2"), sobre cada celda de la imagen
@@ -587,6 +598,49 @@ useEffect(() => {
 
   const canDownload = !!downloadHref && !loadingPhoto && saved;
 
+  // ── Compartir en redes ─────────────────────────────────────────────────
+  // Hoja de compartir del sistema con la(s) foto(s) como archivo: es la única
+  // forma web de llegar a Instagram/TikTok (no tienen enlace para compartir),
+  // y en WhatsApp/Facebook/etc. también funciona. Necesita el File ya bajado
+  // (`fileRef`/`filesCache`): un `await fetch` entre el toque y
+  // `navigator.share` hace que iOS lo rechace.
+  const [canShareFiles, setCanShareFiles] = useState(false);
+  useEffect(() => {
+    try {
+      const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
+      const probe = new File([new Blob(["x"], { type: "image/png" })], "x.png", { type: "image/png" });
+      setCanShareFiles(typeof nav.share === "function" && !!nav.canShare?.({ files: [probe] }));
+    } catch {
+      setCanShareFiles(false);
+    }
+  }, []);
+  const isVideo = kind === "video" || !!photo?.includes(".mp4");
+  const showShare = canShareFiles && !isVideo;
+  const shareText = event?.shareText?.trim() || "";
+  const [shareNote, setShareNote] = useState("");
+  const copyShareText = () => {
+    if (!shareText) return;
+    navigator.clipboard?.writeText(shareText).then(
+      () => setShareNote("Copiamos el texto sugerido: pégalo en tu publicación."),
+      () => {}
+    );
+  };
+  const shareFiles = (files: File[]) => {
+    if (!files.length) return;
+    // Solo los archivos, sin `text`: varias apps (Instagram, entre otras)
+    // lo descartan o directamente no aparecen en la hoja si viene texto. El
+    // texto sugerido va al portapapeles, en el mismo toque.
+    copyShareText();
+    navigator.share({ files }).catch((err: any) => {
+      if (err?.name !== "AbortError") {
+        console.warn("[Survey] no se pudo compartir:", err);
+        setShareNote("No se pudo abrir el menú de compartir. Descarga la foto y súbela desde tu galería.");
+      }
+    });
+  };
+  const singleFile = canDownload ? fileRef.current : null;
+  const canShareSingle = showShare && !!singleFile;
+
   // Guardar eligiendo dónde, según lo que permite cada plataforma (una web
   // no puede abrir el explorador de archivos del celular directamente):
   // - iPhone/iPad: hoja de compartir del sistema, con "Guardar imagen"
@@ -667,10 +721,12 @@ useEffect(() => {
 
         <header className="text-center mb-6">
           <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white">
-            Descarga tu imagen 📸
+            {shareMode ? "Comparte tu imagen 📲" : "Descarga tu imagen 📸"}
           </h1>
           <p className="text-white/80 mt-2 max-w-2xl mx-auto">
-            Tu imagen se preparará automáticamente
+            {shareMode
+              ? "Publícala en Instagram, WhatsApp, TikTok o donde quieras"
+              : "Tu imagen se preparará automáticamente"}
           </p>
           {/* En el celular la encuesta queda debajo de la vista previa, fuera
               de pantalla: este atajo avisa que existe sin estorbar la descarga. */}
@@ -783,7 +839,9 @@ useEffect(() => {
             <div className="mb-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-base font-bold text-white">Elige qué fotos descargar</p>
+                  <p className="text-base font-bold text-white">
+                    {shareMode ? "Elige qué fotos compartir" : "Elige qué fotos descargar"}
+                  </p>
                   <p className="text-xs text-white/85 mb-3">Toca para marcar o desmarcar. Puedes elegir varias.</p>
                 </div>
                 <button
@@ -848,6 +906,16 @@ useEffect(() => {
 
           {multiMode ? (
             <div className="flex flex-wrap items-center gap-3">
+              {showShare && (
+                <button
+                  type="button"
+                  onClick={() => shareFiles(pickedFiles)}
+                  disabled={!multiReady}
+                  className={`${shareMode ? SHARE_PRIMARY_CLASS : SHARE_SECONDARY_CLASS} ${shareMode ? "order-first" : "order-1"}`}
+                >
+                  {picked.length > 1 ? `Compartir ${picked.length} fotos` : "Compartir"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleMultiDownload}
@@ -863,13 +931,13 @@ useEffect(() => {
                   : `Descargar foto ${picked[0] + 1}`}
               </button>
               {picked.length > 0 && !multiReady && !multiErr && (
-                <span className="text-xs text-white/85">Preparando tus fotos…</span>
+                <span className="order-2 text-xs text-white/85">Preparando tus fotos…</span>
               )}
               {multiErr && (
                 <button
                   type="button"
                   onClick={retryFailed}
-                  className="text-xs font-semibold text-amber-200 underline underline-offset-2"
+                  className="order-2 text-xs font-semibold text-amber-200 underline underline-offset-2"
                 >
                   {multiErr} Reintentar
                 </button>
@@ -877,6 +945,16 @@ useEffect(() => {
             </div>
           ) : (
           <div className="flex flex-wrap items-center gap-3">
+            {showShare && (
+              <button
+                type="button"
+                onClick={() => singleFile && shareFiles([singleFile])}
+                disabled={!canShareSingle}
+                className={`${shareMode ? SHARE_PRIMARY_CLASS : SHARE_SECONDARY_CLASS} ${shareMode ? "order-first" : "order-1"}`}
+              >
+                {selectedPiece >= 0 ? `Compartir foto ${selectedPiece + 1}` : "Compartir"}
+              </button>
+            )}
             <a
               href={canDownload ? downloadHref : undefined}
               download={downloadName || suggestedName}
@@ -902,7 +980,7 @@ useEffect(() => {
                 : "Descargar imagen"}
             </a>
             {canDownload && (
-              <span className="text-xs text-white/60">
+              <span className="order-2 text-xs text-white/60">
                 Nombre sugerido:{" "}
                 <code className="text-white/80">
                   {downloadName || suggestedName}
@@ -911,6 +989,27 @@ useEffect(() => {
             )}
           </div>
           )}
+
+          {/* Compartir: aviso si el navegador no puede, texto sugerido del
+              evento (con botón para copiarlo) y resultado del último intento. */}
+          {shareMode && !showShare && !isVideo && (
+            <p className="mt-3 text-sm text-amber-200">
+              Este navegador no permite compartir directo. Descarga la foto y súbela desde tu galería.
+            </p>
+          )}
+          {showShare && shareText && (
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-white/15 bg-white/5 p-3">
+              <p className="flex-1 whitespace-pre-line text-sm text-white/90">{shareText}</p>
+              <button
+                type="button"
+                onClick={copyShareText}
+                className="shrink-0 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-white/20"
+              >
+                Copiar texto
+              </button>
+            </div>
+          )}
+          {shareNote && <p className="mt-2 text-xs text-white/85">{shareNote}</p>}
 
           {/* Vista previa opcional (déjala comentada si quieres SOLO el botón) */}
 
