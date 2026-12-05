@@ -163,5 +163,5 @@ export function useShareAction({
     }
   };
 
-  return { share, busy, sharing };
+  return { share, busy, sharing, supported: prepared.supported, openShareQr };
 }

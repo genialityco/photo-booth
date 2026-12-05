@@ -24,6 +24,7 @@ import GridAssembleImage, { parseGridLayout } from "@/app/components/photo-booth
 import GridPiecePicker from "@/app/components/photo-booth/GridPiecePicker";
 import { composeCellFramedBlob } from "@/app/components/photo-booth/composeFramedImage";
 import { useShareAction } from "@/app/components/photo-booth/shareResult";
+import SharePicker, { type ShareItem } from "@/app/components/photo-booth/SharePicker";
 import { buttonsLiftStyle, buttonsScaleFactor, buttonsTextScaleFactor, resultImageOffsetStyle } from "@/app/components/photo-booth/buttonsLift";
 
 /** En pantalla las fotos van siempre separadas (aunque el collage descargable
@@ -35,6 +36,15 @@ const SCREEN_MIN_GAP_PCT = 3;
 function downloadName(taskId: string, hasComposite: boolean, piece?: number, framedPiece = false) {
   if (piece !== undefined && piece >= 0) return `foto-${piece + 1}-${taskId}.${framedPiece ? "png" : "jpg"}`;
   return hasComposite ? `collage-ia-${taskId}.jpg` : `foto-ia-${taskId}.png`;
+}
+
+/** Baja una foto de Storage como archivo, por el proxy propio: Storage no
+ * deja leer el blob desde otro dominio. */
+async function fetchAsFile(url: string, name: string): Promise<File> {
+  const res = await fetch(`/api/storage/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(name)}`);
+  if (!res.ok) throw new Error(`download ${res.status}`);
+  const blob = await res.blob();
+  return new File([blob], name, { type: blob.type || "image/jpeg" });
 }
 
 /** URL de /survey (la que abre el QR en el celular) para el collage, o para
@@ -153,27 +163,78 @@ export default function MultiPromptResultStep({
       const blob = await composeCellFramedBlob(downloadUrl, gridPieceFrameSrc!);
       return new File([blob], fileName, { type: "image/png" });
     }
-    // Proxy propio: Storage no deja leer el blob desde otro dominio.
-    const res = await fetch(
-      `/api/storage/download?url=${encodeURIComponent(downloadUrl)}&filename=${encodeURIComponent(fileName)}`
-    );
-    if (!res.ok) throw new Error(`download ${res.status}`);
-    const blob = await res.blob();
-    return new File([blob], fileName, { type: blob.type || "image/jpeg" });
+    return fetchAsFile(downloadUrl, fileName);
   };
 
+  // Fotos que se pueden elegir para COMPARTIR cuando hay varias: la imagen
+  // completa (el collage, o la foto entera de la cuadrícula) y cada foto
+  // suelta (los paneles de la cuadrícula o cada foto del collage) — las
+  // mismas que ofrece /survey. Con una sola, no hay nada que elegir.
+  const singlePhotos = pieces ?? (urls.length > 1 ? urls : []);
+  const fullPhoto = compositeUrl || (pieces ? urls[0] : null);
+  const shareItems = useMemo<ShareItem[]>(() => {
+    if (!singlePhotos.length) return [];
+    const list: ShareItem[] = [];
+    if (fullPhoto) {
+      const name = downloadName(taskId, !!compositeUrl);
+      list.push({
+        key: `full|${fullPhoto}`,
+        thumbUrl: fullPhoto,
+        label: compositeUrl ? "Collage" : "Completa",
+        build: () => fetchAsFile(fullPhoto, name),
+      });
+    }
+    singlePhotos.forEach((url, i) => {
+      const framed = !!pieces && !!gridPieceFrameSrc;
+      const name = downloadName(taskId, !!compositeUrl, i, framed);
+      list.push({
+        key: `${i}|${url}|${framed ? gridPieceFrameSrc : ""}`,
+        thumbUrl: url,
+        label: `Foto ${i + 1}`,
+        build: framed
+          ? async () =>
+              new File([await composeCellFramedBlob(url, gridPieceFrameSrc!)], name, { type: "image/png" })
+          : () => fetchAsFile(url, name),
+      });
+    });
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taskId, compositeUrl, fullPhoto, singlePhotos.join(" "), pieces, gridPieceFrameSrc]);
+  const pickerMode = shareItems.length > 1;
+
   // Botón COMPARTIR (ver shareResult.ts): solo en la tablet (con botones),
-  // no en la pantalla espejo. Hoja de compartir del dispositivo; sin
-  // soporte, el QR con `share=1` (`sharing`).
+  // no en la pantalla espejo. Hoja de compartir del dispositivo — con varias
+  // fotos, primero el selector (SharePicker); sin soporte, el QR con
+  // `share=1` (`sharing`), donde /survey tiene su propio selector.
   const canShare = !!onAgain && event?.shareEnabled !== false;
-  const { share: handleShare, busy: shareBusy, sharing } = useShareAction({
+  const {
+    share: shareSingle,
+    busy: shareBusy,
+    sharing,
+    supported: shareSupported,
+    openShareQr,
+  } = useShareAction({
     enabled: canShare,
-    fileKey: downloadUrl ? `${downloadUrl}|${piece}|${gridPieceFrameSrc ?? ""}` : null,
+    // Con selector, los archivos los prepara él al abrirse.
+    fileKey: downloadUrl && !pickerMode ? `${downloadUrl}|${piece}|${gridPieceFrameSrc ?? ""}` : null,
     buildFile: buildDownloadFile,
     shareText: event?.shareText,
     showQr,
     onShowQrChange,
   });
+  const [pickerOpen, setPickerOpen] = useState(false);
+  useEffect(() => {
+    setPickerOpen(false);
+  }, [taskId]);
+  const handleShare = () => {
+    if (!pickerMode) return shareSingle();
+    if (shareSupported) setPickerOpen(true);
+    else openShareQr();
+  };
+  // Al abrir el selector arranca marcada la foto que se está viendo (o la
+  // imagen completa).
+  const pickerInitialKeys =
+    piece >= 0 ? shareItems.filter((it) => it.key.startsWith(`${piece}|`)).map((it) => it.key) : shareItems.slice(0, 1).map((it) => it.key);
 
   const surveyUrl = useMemo(
     () =>
@@ -234,7 +295,7 @@ export default function MultiPromptResultStep({
   const sealSize = large ? 132 : 84;
 
   return (
-    <div className="w-full h-full flex flex-col items-center px-3 sm:px-4 py-2 sm:py-4 gap-2 sm:gap-3 overflow-hidden">
+    <div className="relative w-full h-full flex flex-col items-center px-3 sm:px-4 py-2 sm:py-4 gap-2 sm:gap-3 overflow-hidden">
       {/* Fotos: la caja más grande con la forma de la distribución que cabe. */}
       <div
         ref={containerRef}
@@ -390,6 +451,22 @@ export default function MultiPromptResultStep({
           </div>
         )}
       </div>
+
+      {canShare && pickerMode && (
+        <SharePicker
+          open={pickerOpen}
+          items={shareItems}
+          initialKeys={pickerInitialKeys}
+          onClose={() => setPickerOpen(false)}
+          shareText={event?.shareText}
+          buttonImage={buttonImage}
+          colorFrom={event?.splashButtonColorFrom}
+          colorTo={event?.splashButtonColorTo}
+          scale={buttonsScaleFactor(event?.buttonsScalePct)}
+          textScale={buttonsTextScaleFactor(event?.buttonsTextScalePct)}
+          clickEffect={buttonClickEffect}
+        />
+      )}
     </div>
   );
 }
